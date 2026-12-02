@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>try{if(!localStorage.getItem('inova.theme'))document.documentElement.dataset.theme='dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>iNOVA QSSMA + SST</title>
 <meta name="description" content="Plataforma de gestão QSSMA e SST: riscos, atividades críticas, permissões de trabalho, saúde ocupacional e conformidade.">
@@ -204,6 +205,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}.t{font-size:13px}.t th,.t td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:600;text-align:left}.cols{gap:2px}.col em{font-size:10px}.hbar{grid-template-columns:90px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){.rail{transition:none}.rail summary::before{transition:none}}
 </style>
+<link rel="stylesheet" href="theme.css">
 
 <div id="intro" class="intro" role="dialog" aria-label="Abertura iNOVA QSSMA + SST"><video id="introv" muted playsinline autoplay preload="auto" src="assets/intro.mp4"></video><img class="intro-fb" src="assets/logo.png" alt="iNOVA QSSMA + SST"><button type="button" class="btn intro-skip" id="introskip">Pular abertura</button></div>
 <script>
