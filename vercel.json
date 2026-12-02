@@ -1,6 +1,10 @@
 {
   "outputDirectory": "public",
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/js/:file", "destination": "/:file" },
+    { "source": "/assets/:file", "destination": "/:file" }
+  ],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
