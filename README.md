@@ -1,6 +1,6 @@
-# iNOVA QSSMA + SST
+# iNOVA QSSMA
 
-Plataforma de gestão QSSMA e SST (atividades críticas, permissões de trabalho, riscos, saúde ocupacional, conformidade).
+Plataforma de gestão QSSMA (atividades críticas, permissões de trabalho, riscos, saúde ocupacional, conformidade).
 
 ## Estrutura
 - `public/` – aplicativo web (PWA instalável no celular), publicado na Vercel
