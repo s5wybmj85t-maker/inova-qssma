@@ -130,10 +130,11 @@
   }
 
   /* ---------- escrita ---------- */
+  const PR = p => ({ Essencial: { base: 490, seat: 19 }, Business: { base: 1290, seat: 29 }, Enterprise: { base: 2990, seat: 39 } })[p] || { base: 1290, seat: 29 };
   async function writeTenant(id, o) {
     const t = { id, name: o.name, cnpj: nz(o.cnpj), plan: o.plan || 'Business', status: o.status || 'Implantação', seats: +o.seats || 1, modules: o.modules || [], demo: !!o.demo };
     let { error } = await sb.from('tenants').upsert(t); if (error) fail(error, 'tenant');
-    const b = { tenant_id: id, base_fee: +o.base || 699, extra_fee: o.extra == null ? 49.9 : +o.extra, impl_fee: o.implFee == null ? 4900 : +o.implFee, impl_paid: !!o.implPaid, impl_stage: nz(o.implStage), contract_start: nz(o.start), renewal: nz(o.renewal), billing_status: nz(o.billing), seats_initial: nz(o.seatsInitial), end_date: nz(o.endDate), retention_until: nz(o.retention), notes: nz(o.notes), updated_at: new Date().toISOString() };
+    const b = { tenant_id: id, base_fee: +o.base || PR(t.plan).base, extra_fee: o.extra == null ? PR(t.plan).seat : +o.extra, impl_fee: o.implFee == null ? 2500 : +o.implFee, impl_paid: !!o.implPaid, impl_stage: nz(o.implStage), contract_start: nz(o.start), renewal: nz(o.renewal), billing_status: nz(o.billing), seats_initial: nz(o.seatsInitial), end_date: nz(o.endDate), retention_until: nz(o.retention), notes: nz(o.notes), updated_at: new Date().toISOString() };
     ({ error } = await sb.from('tenant_billing').upsert(b)); if (error) fail(error, 'billing');
     emit('tenants');
   }
