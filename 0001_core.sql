@@ -1,4 +1,4 @@
--- iNOVA QSSMA + SST · núcleo multi-cliente
+-- iNOVA QSSMA · núcleo multi-cliente
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists app;
 
