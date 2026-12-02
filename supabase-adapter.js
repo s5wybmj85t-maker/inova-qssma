@@ -274,13 +274,16 @@
     el.querySelectorAll('[data-au]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); loginUI('', a.dataset.au); }));
     el.querySelector('#authf').addEventListener('submit', async e => {
       e.preventDefault(); const m = el.querySelector('#au_msg'); const show = (t, bad) => { m.className = bad ? 'err' : 'note'; m.textContent = t; };
+      const bt = el.querySelector('button[type=submit]'); if (bt.disabled) return; bt.disabled = true; let hold = 0;
+      try {
       const email = el.querySelector('#au_email')?.value.trim(), pass = el.querySelector('#au_pass')?.value;
       try {
         if (mode === 'in') { const { error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) return show(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message, 1); }
         else if (mode === 'up') { if ((pass || '').length < 8) return show('A senha precisa ter ao menos 8 caracteres.', 1); const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: location.origin } }); if (error) return show(error.message, 1); if (!data.session) return show('Enviamos um e-mail de confirmação. Abra o link e depois entre com sua senha.'); }
-        else if (mode === 'reset') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin }); if (error) return show(error.message, 1); return show('Se o e-mail estiver cadastrado, você receberá o link em instantes.'); }
-        else if (mode === 'new') { if ((pass || '').length < 8) return show('A senha precisa ter ao menos 8 caracteres.', 1); const { error } = await sb.auth.updateUser({ password: pass }); if (error) return show(error.message, 1); location.hash = ''; location.reload(); }
+        else if (mode === 'reset') { if (!email) return show('Informe o e-mail.', 1); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/app' }); if (error) return show(/rate|seconds/i.test(error.message) ? 'Aguarde um minuto antes de pedir outro link.' : error.message, 1); hold = 60000; return show('Link enviado. Abra somente o e-mail mais recente: cada novo pedido invalida o link anterior.'); }
+        else if (mode === 'new') { if ((pass || '').length < 8) return show('A senha precisa ter ao menos 8 caracteres.', 1); const { error } = await sb.auth.updateUser({ password: pass }); if (error) return show(/different from the old/i.test(error.message) ? 'A nova senha precisa ser diferente da anterior.' : error.message, 1); recovering = false; history.replaceState(null, '', location.pathname); location.reload(); }
       } catch (x) { show('Sem conexão com o servidor. Tente novamente.', 1); }
+      } finally { if (hold) setTimeout(() => { bt.disabled = false; }, hold); else bt.disabled = false; }
     });
     setTimeout(() => el.querySelector('input')?.focus(), 50);
   }
@@ -294,10 +297,19 @@
     readyRes();
   }
   let started = false;
+  const H = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+  let recovering = H.get('type') === 'recovery';
+  const linkErr = H.get('error_code') || H.get('error');
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'PASSWORD_RECOVERY') { loginUI('', 'new'); return; }
-    if (session && !started) { started = true; onSignedIn(session); }
+    if (ev === 'PASSWORD_RECOVERY') { recovering = true; loginUI('', 'new'); return; }
+    if (session && !started && !recovering) { started = true; onSignedIn(session); }
     if (ev === 'SIGNED_OUT') location.reload();
   });
-  sb.auth.getSession().then(({ data }) => { if (!data.session) loginUI(); });
+  sb.auth.getSession().then(({ data }) => {
+    if (recovering && data.session) return loginUI('', 'new');
+    if (!data.session) {
+      if (linkErr) { history.replaceState(null, '', location.pathname); return loginUI('Este link expirou ou já foi usado. Clique em "Esqueci a senha" e abra apenas o e-mail mais recente.'); }
+      loginUI();
+    }
+  });
 })();
