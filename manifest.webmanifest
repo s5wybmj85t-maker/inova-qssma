@@ -3,7 +3,7 @@
   "short_name": "iNOVA",
   "description": "Gestão QSSMA e SST: atividades críticas, permissões de trabalho, riscos e saúde ocupacional.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
