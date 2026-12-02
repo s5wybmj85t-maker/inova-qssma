@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <script>try{if(!localStorage.getItem('inova.theme'))document.documentElement.dataset.theme='light'}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>iNOVA QSSMA + SST</title>
-<meta name="description" content="Plataforma de gestão QSSMA e SST: riscos, atividades críticas, permissões de trabalho, saúde ocupacional e conformidade.">
-<meta name="theme-color" content="#12344a">
+<title>iNOVA QSSMA</title>
+<meta name="description" content="Plataforma de gestão QSSMA: riscos, atividades críticas, permissões de trabalho, saúde ocupacional e conformidade.">
+<meta name="theme-color" content="#0b1720">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -25,7 +25,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
-/* VOICE work: corporate SaaS for QSSMA + SST professionals
+/* VOICE work: corporate SaaS for QSSMA professionals
    IDEA the iNOVA mark: leaf green (meio ambiente), rising blue arrow (melhoria), gold ring (qualidade)
    PICTURE the live workspace itself: per-profile dashboard, risk matrix, TF/TG, workflow queue
    COLOUR white ground, deep navy rail, steel blue #1f6f95 leads, leaf green = ok, gold accent; yellow/red only for alerts
@@ -207,7 +207,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}
 </style>
 <link rel="stylesheet" href="theme.css">
 
-<div id="intro" class="intro" role="dialog" aria-label="Abertura iNOVA QSSMA + SST"><video id="introv" muted playsinline autoplay preload="auto" src="assets/intro.mp4"></video><img class="intro-fb" src="assets/logo.png" alt="iNOVA QSSMA + SST"><button type="button" class="btn intro-skip" id="introskip">Pular abertura</button></div>
+<div id="intro" class="intro" role="dialog" aria-label="Abertura iNOVA QSSMA"><video id="introv" muted playsinline autoplay preload="auto" src="assets/intro.mp4"></video><img class="intro-fb" src="assets/logo.png" alt="iNOVA QSSMA"><button type="button" class="btn intro-skip" id="introskip">Pular abertura</button></div>
 <script>
 (()=>{const el=document.getElementById('intro');if(!el)return;let seen=false;try{seen=sessionStorage.getItem('inova.intro')==='1'}catch{}if(seen){el.remove();return}
 const v=document.getElementById('introv');const done=()=>{if(el.classList.contains('out'))return;el.classList.add('out');try{sessionStorage.setItem('inova.intro','1')}catch{}setTimeout(()=>el.remove(),650)};
@@ -613,7 +613,7 @@ function gopen(){if(GOPEN)return GOPEN;GOPEN=new Set();try{(JSON.parse(localStor
 function gsave(){try{localStorage.setItem('inova.groups',JSON.stringify([...gopen()]))}catch{}}
 function renderRail(){
   const h=location.hash.slice(1)||'painel';const a=(k,l,n,c='')=>`<a href="#${k}" class="${c} ${h===k||h.startsWith(k+'-')?'on':''}">${esc(l)}${n?`<span class="n">${n}</span>`:''}</a>`;
-  let s=`<a class="logo" href="#painel" aria-label="iNOVA QSSMA + SST, ir para o painel"><img src="assets/logo.png" alt="iNOVA QSSMA + SST"></a><div class="tname">${esc(SET.displayName||T?.name||'Gestão Inteligente')}</div>`;
+  let s=`<a class="logo" href="#painel" aria-label="iNOVA QSSMA, ir para o painel"><img src="assets/logo.png" alt="iNOVA QSSMA"></a><div class="tname">${esc(SET.displayName||T?.name||'Gestão Inteligente')}</div>`;
   if(T){
     const al=alerts();
     s+=a('painel','Painel')+a('portal','Meu portal')+a('alertas','Alertas',al.reduce((x,y)=>x+y.n,0)||'');
@@ -1052,7 +1052,7 @@ function vInova(){if(TEN.some(t=>!USE[t.id]))loadUse();const act=TEN.filter(t=>t
   ${card('Tabela de referência',`<div class="scroll"><table class="t"><thead><tr><th class="num">Usuários</th><th class="num">Implantação</th><th class="num">Mensalidade</th></tr></thead><tbody>${[1,5,10,20,30,50,100].map(n=>`<tr><td class="num">${n}</td><td class="num">${brl(4900)}</td><td class="num">${brl(sim(n))}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:13px">Cobrança somente por usuário com acesso individual. Colaboradores cadastrados não são cobrados. Valores comerciais iniciais, sujeitos a validação.</p>`)}</div>
   ${card('Planos e módulos',`<div class="scroll"><table class="t"><thead><tr><th>Módulo</th>${Object.keys(PLANS).map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>${MODS.map(m=>`<tr><td>${esc(m.l)}</td>${Object.values(PLANS).map(ts=>`<td>${ts.includes(m.tier)?badge('incluso','ok'):'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:13px">Contratos específicos podem escolher módulos avulsos no campo “Módulos contratados” do cliente.</p>`)}`}
 async function proposalPDF(){if(!window.jspdf)return toast('Gerador de PDF não carregou.');if(!DL)return toast('Download indisponível nesta visualização.');const n=Math.max(1,+SIM.n||1),m=699+(n-1)*49.9;const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});
-  d.setFillColor(18,52,74);d.rect(0,0,210,34,'F');d.setFillColor(255,255,255);d.roundedRect(12,5,22,24,3,3,'F');try{d.addImage(ICONDATA,'PNG',14,6.5,19,20.9)}catch{}d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(22);d.text('iNOVA',40,18);d.setFontSize(10);d.setFont('helvetica','normal');d.setTextColor(214,180,111);d.text('QSSMA + SST · Uma plataforma. Toda a gestão conectada.',40,26);d.setFillColor(214,180,111);d.rect(0,34,210,1.2,'F');
+  d.setFillColor(18,52,74);d.rect(0,0,210,34,'F');d.setFillColor(255,255,255);d.roundedRect(12,5,22,24,3,3,'F');try{d.addImage(ICONDATA,'PNG',14,6.5,19,20.9)}catch{}d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(22);d.text('iNOVA',40,18);d.setFontSize(10);d.setFont('helvetica','normal');d.setTextColor(214,180,111);d.text('QSSMA · Uma plataforma. Toda a gestão conectada.',40,26);d.setFillColor(214,180,111);d.rect(0,34,210,1.2,'F');
   d.setTextColor(15,36,51);d.setFontSize(16);d.setFont('helvetica','bold');d.text('Proposta comercial',16,50);d.setFontSize(11);d.setFont('helvetica','normal');d.text('Cliente: '+(SIM.name||'—'),16,60);d.text('Plano: '+(SIM.plan||'Business'),16,67);d.text('Data: '+fD(today()),16,74);
   const L=[['Implantação (pagamento único)',brl(4900)],['Assinatura mensal (inclui 1 usuário)',brl(699)],[`Usuários adicionais (${n-1} × R$ 49,90)`,brl((n-1)*49.9)],['Mensalidade total',brl(m)],['Investimento no primeiro ano',brl(4900+m*12)]];
   let y=90;L.forEach(([a,b],i)=>{if(i===3||i===4)d.setFont('helvetica','bold');d.text(a,16,y);d.text(b,194,y,{align:'right'});d.setDrawColor(216,225,231);d.line(16,y+3,194,y+3);y+=11});
@@ -1268,7 +1268,7 @@ async function permitPDF(src){if(!window.jspdf)return toast('Gerador de PDF não
   if(P.suspendNote){sec('Suspensão');para(P.suspendNote)}
   if(P.status==='Encerrada'){sec('Encerramento');PTCLOSE.forEach(q=>para(`[${P.closeChecks[q]?'X':' '}] ${q}`));if(P.closeNote)para(P.closeNote)}
   sec('Assinaturas');if(!P.sigs.length)para('Nenhuma assinatura de etapa.');P.sigs.forEach(s=>{need(22);if(okImg(s.img,'png')){try{d.addImage(s.img,'PNG',M,y,52,17)}catch{}}d.setFont('helvetica','bold');d.text(pdfT(s.role),M+58,y+5);d.setFont('helvetica','normal');d.text(pdfT(s.name),M+58,y+10);d.setTextColor(86,102,115);d.text(pdfT((s.local||'')+(s.tz?' ('+s.tz+')':'')),M+58,y+15);d.setTextColor(15,36,51);y+=21});
-  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(pdfT(`Emitido em ${new Date().toLocaleString('pt-BR')} pela plataforma iNOVA QSSMA + SST · Página ${i} de ${n}`),W/2,292,{align:'center'})}
+  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(pdfT(`Emitido em ${new Date().toLocaleString('pt-BR')} pela plataforma iNOVA QSSMA · Página ${i} de ${n}`),W/2,292,{align:'center'})}
   try{await DL.save({filename:`${P.number||'permissao-rascunho'}.pdf`,data:d.output('blob')});logA('exportação','permits',P,'PDF da permissão')}catch{toast('Download não concluído.')}}
 /* Solicitação de atividade crítica pelo portal */
 function portalCrit(pre={}){const ue=get('employees',MYU?.employee);const types=PTPORTAL;
@@ -1389,7 +1389,7 @@ async function locPDF(e,id){const r=get(e,id);if(!r)return;if(!window.jspdf||!DL
   E.f.filter(f=>!['photos','geo'].includes(f.k)&&r[f.k]!=null&&r[f.k]!=='').forEach(f=>{const v=pdfT(plain(f,r[f.k]));const ls=d.splitTextToSize(v,colW-52);if(y+ls.length*4.4>280){d.addPage();y=20}d.setFont('helvetica','bold');d.text(d.splitTextToSize(pdfT(f.l),50),M,y);d.setFont('helvetica','normal');d.text(ls,M+52,y);y+=Math.max(ls.length,1)*4.4+2.2});
   if(r.geo){d.text(pdfT(`Coordenadas: ${(+r.geo.lat).toFixed(6)}, ${(+r.geo.lng).toFixed(6)}`),M,y);y+=7}
   let x=M;for(const pid of (r.photos||[]).slice(0,3)){const v=await phData(pid);if(!v)continue;if(y+48>285){d.addPage();y=20}try{d.addImage(v,'JPEG',x,y,58,43)}catch{}x+=61}
-  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(pdfT(`Gerado em ${new Date().toLocaleString('pt-BR')} · iNOVA QSSMA + SST · Página ${i} de ${n}`),W/2,292,{align:'center'})}
+  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7.5);d.setTextColor(120,130,140);d.text(pdfT(`Gerado em ${new Date().toLocaleString('pt-BR')} · iNOVA QSSMA · Página ${i} de ${n}`),W/2,292,{align:'center'})}
   try{await DL.save({filename:`ficha-${(r.code||r.tag||r.name||'local').toString().toLowerCase().replace(/[^a-z0-9]+/g,'-')}.pdf`,data:d.output('blob')});logA('exportação',e,r,'Ficha do local em PDF')}catch{toast('Download não concluído.')}}
 
 /* ---------- Biblioteca de DDS ---------- */

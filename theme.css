@@ -1,4 +1,4 @@
-/* iNOVA QSSMA + SST · tema visual do sistema (mesma identidade do site e da apresentação).
+/* iNOVA QSSMA · tema visual do sistema (mesma identidade do site e da apresentação).
    Escuro por padrão; o botão de tema continua alternando para o modo claro. */
 :root{
   --bg:light-dark(#f3f6f7,#0b1720);

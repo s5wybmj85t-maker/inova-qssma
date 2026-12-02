@@ -261,9 +261,9 @@
     if (!el) { el = document.createElement('div'); el.id = 'auth'; document.body.appendChild(el); }
     el.className = 'auth';
     el.innerHTML = `<form class="authbox" id="authf" novalidate>
-      ${LOGO ? `<img src="${LOGO}" alt="iNOVA QSSMA + SST" class="authlogo">` : ''}
+      ${LOGO ? `<img src="${LOGO}" alt="iNOVA QSSMA" class="authlogo">` : ''}
       <h1>${mode === 'up' ? 'Solicitar acesso' : mode === 'reset' ? 'Recuperar senha' : mode === 'new' ? 'Nova senha' : 'Entrar'}</h1>
-      <p class="mut">${mode === 'up' ? 'Crie sua senha com o e-mail corporativo. O acesso aos dados só é liberado depois da aprovação do proprietário da plataforma.' : mode === 'reset' ? 'Enviaremos um link para você criar uma nova senha.' : mode === 'new' ? 'Defina a nova senha de acesso.' : 'Plataforma de gestão QSSMA e SST.'}</p>
+      <p class="mut">${mode === 'up' ? 'Crie sua senha com o e-mail corporativo. O acesso aos dados só é liberado depois da aprovação do proprietário da plataforma.' : mode === 'reset' ? 'Enviaremos um link para você criar uma nova senha.' : mode === 'new' ? 'Defina a nova senha de acesso.' : 'Plataforma de gestão QSSMA.'}</p>
       ${mode === 'new' ? '' : '<label>E-mail<input type="email" id="au_email" autocomplete="email" required></label>'}
       ${mode === 'reset' ? '' : `<label>Senha<input type="password" id="au_pass" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="8" required></label>`}
       <div id="au_msg" class="${msg ? 'note' : ''}">${msg}</div>
