@@ -81,6 +81,8 @@ Atualizado em 03/12/2026. Leia este documento antes de qualquer tarefa da iNOVA 
 **Código**
 - Repositório GitHub `s5wybmj85t-maker/inova-qssma` (repoId 1479803382).
 - Todos os arquivos ficam soltos na raiz, sem pastas.
+- Cópia local no computador do David: `C:\Users\ESSEL\Projetos\inova-qssmassma`, ligada ao GitHub (origin, branch main).
+- Git instalado em 04/12/2026 (`C:\Program Files\Git\cmd\git.exe`). Se o comando `git` não for reconhecido, use esse caminho completo.
 
 **Hospedagem (Vercel)**
 - Projeto `prj_w8Jvzv5go6nF4BecmEs94TmVW2lQ`, time `team_72CeOHKYasRBMgQWApXxV1OH`.
@@ -102,11 +104,14 @@ Atualizado em 03/12/2026. Leia este documento antes de qualquer tarefa da iNOVA 
 - `theme.css`: visual.
 - `config.js`, `sw.js`, `manifest.webmanifest`.
 
-**Como editar arquivos no GitHub pelo navegador do app**
-1. Abrir a página de edição do arquivo.
-2. Selecionar tudo e colar o conteúdo novo.
-3. Fazer o commit.
-4. Criar o deploy na Vercel.
+**Como publicar uma alteração (Claude Code, desde 04/12/2026)**
+1. Editar os arquivos na cópia local.
+2. Mostrar ao David o que mudou antes de enviar.
+3. Fazer commit e push para a branch main. Na primeira vez, o GitHub abre o login no navegador e o David entra.
+4. Deploy: conferir se a Vercel criou o deploy sozinha. Se não criou, criar manualmente (produção, branch main, build novo).
+5. Conferir no site (por exemplo, `/CLAUDE.md` deve dar 404).
+
+O método antigo (editar pelo site do GitHub e colar o conteúdo) continua possível como alternativa; veja a Parte 2, seção 4.
 
 ## 8. Demonstração para clientes
 
@@ -276,7 +281,9 @@ Este documento complementa o "iNOVA-QSSMA-referencia". Ele resume a conversa de 
 - A função `unfit_employees` informa quem está inapto, sem expor dados clínicos.
 - Três funções auxiliares antigas (`app.dten`, `app.dref`, `app.demo_clone`) ainda existem e estão bloqueadas para todo mundo. Podem ser apagadas: o Supabase pede confirmação do David antes de apagar.
 
-## 4. Como publicar uma alteração (enquanto a Vercel não estiver ligada ao GitHub)
+## 4. Como publicar uma alteração (método antigo, pelo navegador)
+
+Desde 04/12/2026 o caminho normal é o Claude Code com Git (Parte 1, seção 7). Este método fica como alternativa.
 
 1. Editar o arquivo no GitHub. Pelo navegador, abra a página de edição, selecione tudo, cole o conteúdo novo e faça o commit. Para arquivos grandes como o app.html, buscar o arquivo atual, aplicar só as trocas necessárias e colar o resultado.
 2. Na Vercel, criar um deploy de produção a partir do GitHub, branch main, forçando build novo.
@@ -307,5 +314,6 @@ Ligando a Vercel ao GitHub (Settings → Git), o passo 2 deixa de existir.
 | Vercel (conector) | Publicar o site, ver deploys |
 | Navegador do app do Claude (no computador) | Editar arquivos no GitHub, configurar registro.br, Google Admin e Supabase |
 | Claude in Chrome (extensão) | Alternativa ao navegador do app |
+| Claude Code (desde 04/12/2026) | Editar o sistema na cópia local, commit e push com Git |
 | Gmail e Google Drive (conectores) | Disponíveis, pouco usados |
 | Memória do Claude | Guarda preferências (ex.: responder em português) |
