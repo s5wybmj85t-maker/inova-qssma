@@ -86,7 +86,7 @@ Atualizado em 03/12/2026. Leia este documento antes de qualquer tarefa da iNOVA 
 
 **Hospedagem (Vercel)**
 - Projeto `prj_w8Jvzv5go6nF4BecmEs94TmVW2lQ`, time `team_72CeOHKYasRBMgQWApXxV1OH`.
-- O projeto NÃO publica sozinho a cada commit (confirmado em 04/12/2026 com um push). Depois de cada alteração no GitHub é preciso criar o deploy manualmente: produção, a partir da branch main, forçando build novo.
+- Desde 04/12/2026 o projeto está ligado ao GitHub (Settings → Git): cada push na branch main publica sozinho em produção. Antes disso o deploy era manual. Depois de cada alteração no GitHub é preciso criar o deploy manualmente: produção, a partir da branch main, forçando build novo.
 - O `vercel.json` redireciona `/js/*` e `/assets/*` para a raiz e usa URLs limpas.
 
 **Banco e login (Supabase)**
@@ -108,7 +108,7 @@ Atualizado em 03/12/2026. Leia este documento antes de qualquer tarefa da iNOVA 
 1. Editar os arquivos na cópia local.
 2. Mostrar ao David o que mudou antes de enviar.
 3. Fazer commit e push para a branch main. Na primeira vez, o GitHub abre o login no navegador e o David entra.
-4. Criar o deploy na Vercel manualmente (produção, branch main, build novo). Testado em 04/12/2026: o push não dispara deploy sozinho.
+4. A Vercel publica sozinha a partir do push. Conferir no painel ou pelo conector que o deploy ficou READY (cerca de 1 minuto). Se não aparecer, criar manualmente (produção, branch main, build novo).
 5. Conferir no site (por exemplo, `/CLAUDE.md` deve dar 404).
 
 O método antigo (editar pelo site do GitHub e colar o conteúdo) continua possível como alternativa; veja a Parte 2, seção 4.
