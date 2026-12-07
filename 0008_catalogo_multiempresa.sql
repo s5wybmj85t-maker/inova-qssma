@@ -73,7 +73,7 @@ grant update (status, read_at) on public.notifications to authenticated;
 -- Registro de troca de contexto (cliente, unidade, perfil) na trilha de auditoria
 create or replace function public.log_context(t uuid, info text) returns void language plpgsql security definer set search_path='' as $$
 begin
-  if auth.uid() is null or not app.is_member(t) then return; end if;
+  if auth.uid() is null or not (app.is_platform_admin() or app.is_member(t)) then return; end if;
   insert into public.audit_log(tenant_id, action, info) values (t, 'troca de contexto', left(info, 300));
 end $$;
 revoke all on function public.log_context(uuid, text) from public, anon;
