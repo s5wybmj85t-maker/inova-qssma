@@ -45,11 +45,11 @@ begin
   drop table if exists atl_cs;
   create temp table atl_cs(c int, name text, nr text, h int, v int, jrs int[], provider text);
   insert into atl_cs values
-   (1,'NR-10 Básico: segurança em instalações e serviços em eletricidade','10',40,24,'{13,14,15,22}','Centro de Treinamento Atlas (fictício)'),
+   (1,'NR-10 Básico: segurança em instalações e serviços em eletricidade','10',40,24,'{3,13,14,15,22}','Centro de Treinamento Atlas (fictício)'),
    (2,'NR-10 SEP: sistema elétrico de potência','10',40,24,'{22}','Centro de Treinamento Atlas (fictício)'),
-   (3,'NR-33 Trabalhador autorizado e vigia','33',16,12,'{50,16}','Centro de Treinamento Atlas (fictício)'),
+   (3,'NR-33 Trabalhador autorizado e vigia','33',16,12,'{16,19,50}','Centro de Treinamento Atlas (fictício)'),
    (4,'NR-33 Supervisor de entrada','33',40,12,'{3}','Centro de Treinamento Atlas (fictício)'),
-   (5,'NR-35 Trabalho em altura','35',8,24,'{12,13,16,17,52}','Centro de Treinamento Atlas (fictício)'),
+   (5,'NR-35 Trabalho em altura','35',8,24,'{3,12,13,16,17,52}','Centro de Treinamento Atlas (fictício)'),
    (6,'NR-11 Operador de ponte rolante','11',24,24,'{10}','Centro de Treinamento Atlas (fictício)'),
    (7,'NR-11 Operador de empilhadeira','11',16,24,'{11}','Centro de Treinamento Atlas (fictício)'),
    (8,'NR-12 Operação segura de máquinas e equipamentos','12',8,24,'{9,42,43,44,38,39,37}','Centro de Treinamento Atlas (fictício)'),

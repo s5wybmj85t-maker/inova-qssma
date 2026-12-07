@@ -29,8 +29,7 @@ begin
   -- Treinamentos e documentos de terceiros
   select app.atl_load('ctrainings', jsonb_agg(jsonb_build_object('id','atl-ctt-'||substr(w.id,8)||'-'||c,'u',w.unit_id,'d',jsonb_build_object('cworker',w.id,'course','atl-cs-'||lpad(c::text,2,'0'),
      'date',app.atl_d(-200),'valid',case when c=14 then (((w.data->>'integration')::date)+365)::text else w.data->>'trainingValid' end,'provider',case when c=14 then 'Integração Atlas (fictícia)' else 'Centro de formação da contratada (fictício)' end)))) into vn
-  from public.records w cross join lateral (select unnest(array[14] || case when w.data->>'jobrole' in ('atl-jr-12','atl-jr-16','atl-jr-17','atl-jr-52') then array[5] when w.data->>'jobrole' in ('atl-jr-13','atl-jr-14') then array[1]
-       when w.data->>'jobrole'='atl-jr-50' then array[3] when w.data->>'jobrole'='atl-jr-11' then array[7] else '{}'::int[] end) c) cc
+  from public.records w cross join lateral (select unnest(array[14] || coalesce((select array_agg(substr(x.id,8)::int) from public.records x where x.tenant_id=vT and x.entity='courses' and x.data->'jobroles' ? (w.data->>'jobrole')),'{}'::int[])) c) cc
   where w.tenant_id=vT and w.entity='cworkers' and (c<>14 or w.data->>'integration' is not null);
   tot:=tot||jsonb_build_object('ctrainings',vn);
   select app.atl_load('ctrdocs', jsonb_agg(jsonb_build_object('id','atl-cd-'||substr(c.id,8)||'-'||k.n,'d',jsonb_build_object('title',k.t||' · '||split_part(c.data->>'name',' Ltda',1),'contractor',c.id,'kind',k.t,'critical',k.cr,
@@ -322,6 +321,10 @@ begin
   update public.records r0 set data=jsonb_set(r0.data,'{team}',(select coalesce(jsonb_agg(t || case when r0.data->>'status' in ('Liberada','Encerrada','Suspensa') then jsonb_build_object('sig',app.atl_sig('Integrante da equipe','Ciência da equipe',left(r0.data->>'from',10))) else '{}'::jsonb end),'[]') from jsonb_array_elements(r0.data->'team') t))
    where r0.tenant_id=vT and r0.entity='permits';
 
+  -- riggers e sinaleiros das PTs de içamento com autorização registrada
+  select app.atl_load('operators', jsonb_agg(distinct jsonb_build_object('id','atl-opr-'||substr(t->>'emp',5),'u',r.unit_id,'d',jsonb_build_object('employee',t->>'emp','equipment','["Rigger / sinalização de cargas"]'::jsonb,
+     'courseValid',app.atl_d(400),'asoValid',app.atl_d(200),'badge',true,'status','Autorizado')))) into vn
+  from public.records r, jsonb_array_elements(r.data->'team') t where r.tenant_id=vT and r.entity='permits' and t->>'role' like 'Rigger%' and t->>'emp' is not null;
   -- Inspeções: 30 do cenário + histórico de 24 meses
   drop table if exists atl_in;
   create temp table atl_in as

@@ -649,8 +649,8 @@ function renderRail(){
     if(canW('ops'))s+=a('visita',hasCtt()?'Visita de campo':'Inspeção de campo (celular)');
     const [,curM,curS]=h.startsWith('m-')?h.split('-'):[];
     const hot=new Set(al.map(x=>W[x.k]?.mod||(x.k==='trnPending'?'trn':x.k==='chem'?'chem':'')));
-    const groups=GROUPS.map(([gl,ids])=>[gl,ids.split(' ').filter(id=>MOD[id]&&canR(id))]).filter(g=>g[1].length);
-    const used=new Set(groups.flatMap(g=>g[1]));const rest=MODS.filter(m=>m.id!=='adm'&&!used.has(m.id)&&canR(m.id)).map(m=>m.id);if(rest.length)groups.push(['Outros',rest]);
+    const groups=GROUPS.map(([gl,ids])=>[gl,ids.split(' ').filter(id=>MOD[id]&&canR(id)&&(id!=='ctt'||hasCtt()))]).filter(g=>g[1].length);
+    const used=new Set(groups.flatMap(g=>g[1]));const rest=MODS.filter(m=>m.id!=='adm'&&m.id!=='ctt'&&!used.has(m.id)&&canR(m.id)).map(m=>m.id);if(rest.length)groups.push(['Outros',rest]);
     if(groups.length)s+='<h4>Módulos</h4>';
     groups.forEach(([gl,ids])=>{const act=ids.includes(curM);const open=act||gopen().has(gl);
       s+=`<details data-g="${esc(gl)}" ${open?'open':''}><summary>${esc(gl)}<span class="sp"></span>${ids.some(i=>hot.has(i))?'<span class="dot" title="Há alertas neste grupo"></span>':''}</summary><div class="grp">`;
@@ -667,7 +667,7 @@ document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches||!d.matc
 function renderTop(){
   let s=`<button class="btn menu-btn" data-act="menu" aria-label="Abrir menu">☰ Menu</button>`;
   if(MYTEN.length>1||(ME.admin&&MYTEN.length))s+=`<select id="tsel" aria-label="Cliente">${MYTEN.map(t=>`<option value="${esc(t.id)}" ${t.id===TID?'selected':''}>${esc(t.name)}${t.demo?' (demonstração)':''}</option>`).join('')}</select>`;
-  if(T&&ME.admin)s+=`<select id="asrole" aria-label="Visualizar como perfil"><option value="">Perfil: ${MYU?'meus perfis':'Administrador do cliente'}</option>${Object.keys(ROLES).map(k=>`<option value="${k}" ${ASROLE===k?'selected':''}>Ver como: ${esc(ROLES[k][0])}</option>`).join('')}</select>`;
+  if(T&&ME.admin&&!ASUSER)s+=`<select id="asrole" aria-label="Visualizar como perfil"><option value="">Perfil: ${MYU?'meus perfis':'Administrador do cliente'}</option>${Object.keys(ROLES).map(k=>`<option value="${k}" ${ASROLE===k?'selected':''}>Ver como: ${esc(ROLES[k][0])}</option>`).join('')}</select>`;
   if(T&&ME.admin&&rowsAll('users').length)s+=`<select id="asuser" aria-label="Ver como usuário"><option value="">${ASUSER?'Voltar à minha visão':'Ver como usuário…'}</option>${rowsAll('users').slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(u=>`<option value="${esc(u.id)}" ${ASUSER?.id===u.id?'selected':''}>${esc(u.name)} · ${esc((u.profiles||[]).map(p=>ROLES[p]?.[0]||p).join(', '))}</option>`).join('')}</select>`;
   s+=`<span class="sp"></span><button class="btn sm themebtn" data-act="theme" aria-label="${isDark()?'Ativar modo claro':'Ativar modo escuro'}" title="${isDark()?'Modo claro':'Modo escuro'}">${isDark()?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg> Claro':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg> Escuro'}</button><span class="mut who">${esc(ME.name||'')}${ME.admin?' · Administrador iNOVA':''}</span>${window.__inovaLogout?'<button class="btn sm" data-act="logout">Sair</button>':''}`;
   $('#top').innerHTML=s;
@@ -1136,14 +1136,14 @@ function trainOK(code,role,emp){if(!emp)return null;const hasNR=nr=>(certsBy().g
   if(code==='PTI'&&/Operador|Rigger/.test(role))return rowsAll('operators').some(x=>x.employee===emp&&x.status==='Autorizado'&&!late(x.courseValid))?{ok:true}:{ok:false,msg:'sem autorização de operador/rigger'};
   return null}
 /* aptidão para alocação: ASO, situação, função e capacitação (sem expor dados clínicos) */
-function fitness(code,emp,date){const e=get('employees',emp);const out=[];if(!e)return ['colaborador não encontrado'];
+function fitness(code,emp,date,role){const e=get('employees',emp);const out=[];if(!e)return ['colaborador não encontrado'];
   if(e.status&&e.status!=='Ativo')out.push('situação: '+e.status.toLowerCase());
   const d=(date||today()).slice(0,10);
   if(rowsAll('leaves').some(l=>l.employee===emp&&l.start<=d&&(!l.end||l.end>=d)))out.push('afastado na data');
   const ex=rowsAll('exams').filter(x=>x.employee===emp&&x.status==='Realizado').sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   if(!ex)out.push('sem ASO registrado');else{if(ex.due&&ex.due<d)out.push('ASO vencido');if(ex.fitness==='Inapto')out.push('pendência de saúde ocupacional (procure o SESMT)')}
   const nr=PTNR[code];if(nr){const crs=rowsAll('courses').filter(c=>nrK(c.nr)===nr&&(c.jobroles||[]).length);if(crs.length&&!crs.some(c=>(c.jobroles||[]).includes(e.jobrole)))out.push('função não habilitada para esta atividade')}
-  const t=trainOK(code,(PTROLES[code]||[''])[0],emp);if(t&&!t.ok)out.push(t.msg);
+  const t=trainOK(code,role==null?(PTROLES[code]||[''])[0]:role,emp);if(t&&!t.ok)out.push(t.msg);
   return out}
 const cwName=id=>get('cworkers',id)?.name||'—';
 const whoName=t=>t.cw?cwName(t.cw)+' (terceiro)':empName(t.emp);
@@ -1157,7 +1157,7 @@ function cwFit(code,cw,date){const w=get('cworkers',cw);if(!w)return ['trabalhad
   const nr=PTNR[code];if(nr&&!tr.some(x=>nrK(get('courses',x.course)?.nr)===nr))out.push('sem NR-'+nr.slice(2)+' válida');
   const req=rowsAll('courses').filter(c=>w.jobrole&&(c.jobroles||[]).includes(w.jobrole));const miss=req.filter(c=>!tr.some(x=>x.course===c.id));if(miss.length)out.push('treinamentos da função pendentes');
   return out}
-function whoFit(code,t,date){if(t.cw)return cwFit(code,t.cw,date);if(!t.emp)return [];const f=fitness(code,t.emp,date);const tr=trainOK(code,t.role||'',t.emp);if(tr&&!tr.ok&&!f.includes(tr.msg))f.push(tr.msg);
+function whoFit(code,t,date){if(t.cw)return cwFit(code,t.cw,date);if(!t.emp)return [];const f=fitness(code,t.emp,date,t.role||'');const tr=trainOK(code,t.role||'',t.emp);if(tr&&!tr.ok&&!f.includes(tr.msg))f.push(tr.msg);
   if(t.role===BRIGROLE){const b=rowsAll('brigadists').find(x=>x.employee===t.emp);if(!b)f.push('não é brigadista');else if(late(b.certValid))f.push('certificado de brigada vencido')}
   return f}
 const hasEngSig=P=>(P.sigs||[]).some(s=>(s.role||'').startsWith('Aprovação da Engenharia'));
@@ -2047,7 +2047,7 @@ const ntRows=()=>{const us=allowedUnits();return (NT.tid===TID?NT.rows:[]).filte
 const ntNew=()=>ntRows().filter(n=>n.status==='Nova').length;
 function vNotif(){if(NT.tid!==TID||Date.now()-NT.at>60000)ntLoad();const all=ntRows();
   if(NT.err)return `<div class="hd"><div><h1>Central de notificações</h1></div></div><div class="note">A central ainda não está ativa neste ambiente (${esc(NT.err)}). Os alertas calculados continuam em <a href="#alertas">Alertas</a>.</div>`;
-  const kinds=[...new Set(all.map(n=>n.kind))].sort();const rs=all.filter(n=>(!NT.f||n.status===NT.f)&&(!NT.k||n.kind===NT.k));const PR={Alta:'bad',Média:'warn',Baixa:'neu'};
+  const kinds=[...new Set(all.map(n=>n.kind))].sort();const PO={Alta:0,Média:1,Baixa:2};const rs=all.filter(n=>(!NT.f||n.status===NT.f)&&(!NT.k||n.kind===NT.k)).sort((a,b)=>(PO[a.priority]??3)-(PO[b.priority]??3)||String(a.due||'9').localeCompare(String(b.due||'9')));const PR={Alta:'bad',Média:'warn',Baixa:'neu'};
   const cnt=s=>all.filter(n=>n.status===s).length;
   return `<div class="hd"><div><h1>Central de notificações</h1><p>${nf(cnt('Nova'))} novas · ${nf(all.filter(n=>n.priority==='Alta'&&n.status!=='Resolvida').length)} de prioridade alta. Geradas a partir dos registros: exames, treinamentos, documentos de terceiros, PTs, inspeções, equipamentos, FDS, PGR e planos de ação.</p></div>
   <div class="row">${wfAll()?'<button class="btn" data-nt="gen">Atualizar agora</button>':''}<a class="btn" href="#alertas">Alertas do painel</a></div></div>

@@ -240,6 +240,19 @@ begin
   tot:=tot||jsonb_build_object('requests',vn);
 
   -- Usuários demonstrativos (sem conta de acesso e sem senha; servem ao "Ver como")
+  -- Gestão financeira de QSSMA: centro de custo por unidade, orçamento do ano e despesas
+  select app.atl_load('costcenters', jsonb_agg(jsonb_build_object('id','atl-cc-'||code,'u','atl-un-'||code,'d',jsonb_build_object('code','QSSMA-'||code,'name','QSSMA · '||code,'unit','atl-un-'||code)))) into vn
+  from (select split_part(id,'-',3) code from public.records where tenant_id=vT and entity='units') u;
+  select app.atl_load('budgets', jsonb_agg(jsonb_build_object('id','atl-bg-'||u.code||'-'||b.n,'u','atl-un-'||u.code,'d',jsonb_build_object('title',b.t,'year',extract(year from current_date)::int,'unit','atl-un-'||u.code,'costcenter','atl-cc-'||u.code,
+     'category',b.c,'group',b.g,'amount',round(b.v*u.f))))) into vn
+  from (select split_part(id,'-',3) code, greatest(0.25,coalesce((data->>'headcount')::numeric,500)/1850) f from public.records where tenant_id=vT and entity='units') u
+  cross join (values (1,'Aquisição de EPI','OPEX','EPI',1450000),(2,'Treinamentos normativos','OPEX','Treinamentos',620000),(3,'Exames ocupacionais','OPEX','Saúde',540000),(4,'Adequações NR-12 e proteções','CAPEX','Equipamentos',2300000),(5,'Laudos e avaliações ambientais','OPEX','Engenharia',380000),(6,'Brigada e equipamentos de emergência','OPEX','Serviços',410000)) b(n,t,c,g,v);
+  select app.atl_load('expenses', jsonb_agg(jsonb_build_object('id','atl-xp-'||u.code||'-'||b.n||'-'||m,'u','atl-un-'||u.code,'d',jsonb_build_object('description',(array['Compra de EPI','Turma de treinamento','Exames periódicos','Projeto de proteção','Laudo técnico','Recarga de extintores'])[b.n]||' · '||to_char(current_date-make_interval(months=>m),'MM/YYYY'),
+     'budget','atl-bg-'||u.code||'-'||b.n,'supplier','Fornecedor fictício '||(1+(b.n+m)%7),'date',(date_trunc('month',current_date)-make_interval(months=>m)+interval '9 days')::date::text,
+     'amount',round(b.v*u.f/14*(0.7+((b.n*7+m*3)%6)/10.0)),'status',case when m=0 then 'Comprometido' else 'Realizado' end)))) into vn
+  from (select split_part(id,'-',3) code, greatest(0.25,coalesce((data->>'headcount')::numeric,500)/1850) f from public.records where tenant_id=vT and entity='units') u
+  cross join (values (1,1450000),(2,620000),(3,540000),(4,2300000),(5,380000),(6,410000)) b(n,v) cross join generate_series(0,(extract(month from current_date)::int)-1) m;
+  tot:=tot||jsonb_build_object('despesas',vn);
   insert into public.memberships(id,tenant_id,email,name,profiles,units,employee_id,active)
   select ('a71a5000-0000-4000-8000-'||lpad(g::text,12,'0'))::uuid, vT, e, n, p, u, emp, true
   from (values (101,'ceo@atlas-demo.invalid','Ricardo Almeida Prado (CEO)','{diretor}'::text[],'{}'::text[],'atl-k-ceo'),
