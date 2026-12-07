@@ -69,31 +69,57 @@
     });
   }
   const recCache = new Map(); // tenant -> Promise<Map<entity, rows[]>>
-  function cacheDrop(t, ent) { const c = recCache.get(t); if (c) c.then(m => m.delete(ent)).catch(() => {}); }
+  function cacheDrop(t, ent) { const c = recCache.get(t); if (c) c.then(m => m.delete(ent)).catch(() => {}); if (CLIN[ent]) clinCache.delete(t); }
   function mapRec(r) { return { ...r.data, id: r.id, createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at, updatedBy: r.updated_by }; }
-  async function loadAll(t) {
-    const out = new Map(); const page = 1000;
-    for (let from = 0; ; from += page) {
-      const { data, error } = await sb.from('records').select('id,entity,data,created_at,created_by,updated_at,updated_by').eq('tenant_id', t).is('deleted_at', null).order('id').range(from, from + page - 1);
-      if (error) fail(error, 'records');
-      data.forEach(r => { if (!out.has(r.entity)) out.set(r.entity, []); out.get(r.entity).push(mapRec(r)); });
-      if (data.length < page) break;
+  const COLS = 'id,entity,data,created_at,created_by,updated_at,updated_by';
+  /* lê uma consulta inteira em páginas de 1000 (limite do servidor), com até 6 pedidos em paralelo */
+  async function pages(mk, ctx) {
+    const page = 1000;
+    const first = await mk(COLS, { count: 'exact' }).order('id').range(0, page - 1);
+    if (first.error) fail(first.error, ctx);
+    let out = first.data || []; const total = first.count;
+    if (total == null) {
+      for (let from = page; out.length === from; from += page) { const r = await mk(COLS).order('id').range(from, from + page - 1); if (r.error) fail(r.error, ctx); out = out.concat(r.data || []); }
+      return out;
     }
+    const starts = []; for (let from = page; from < total; from += page) starts.push(from);
+    const parts = new Array(starts.length); let k = 0;
+    await Promise.all(Array.from({ length: Math.min(6, starts.length) }, async () => {
+      while (k < starts.length) { const i = k++; const r = await mk(COLS).order('id').range(starts[i], starts[i] + page - 1); if (r.error) fail(r.error, ctx); parts[i] = r.data || []; }
+    }));
+    return out.concat(...parts);
+  }
+  async function loadAll(t) {
+    const out = new Map();
+    const data = await pages((c, o) => sb.from('records').select(c, o).eq('tenant_id', t).is('deleted_at', null), 'records');
+    data.forEach(r => { if (!out.has(r.entity)) out.set(r.entity, []); out.get(r.entity).push(mapRec(r)); });
     return out;
+  }
+  /* dados clínicos do cliente inteiro, numa leitura só (o banco só devolve para perfis de saúde) */
+  const clinCache = new Map();
+  function loadClin(t) {
+    if (!clinCache.has(t)) clinCache.set(t, (async () => {
+      const ix = new Map(); const page = 1000;
+      for (let from = 0; ; from += page) {
+        const { data, error } = await sb.from('records_clinical').select('record_id,data').eq('tenant_id', t).order('record_id').range(from, from + page - 1);
+        if (error || !data) break; data.forEach(c => ix.set(c.record_id, c.data)); if (data.length < page) break;
+      }
+      return ix;
+    })());
+    return clinCache.get(t);
   }
   async function fetchEntity(t, ent) {
     if (!recCache.has(t)) recCache.set(t, loadAll(t));
     const m = await recCache.get(t);
     let rows = m.get(ent);
     if (!rows) {
-      const { data, error } = await sb.from('records').select('id,entity,data,created_at,created_by,updated_at,updated_by').eq('tenant_id', t).eq('entity', ent).is('deleted_at', null).limit(5000);
-      if (error) fail(error, ent);
+      const data = await pages((c, o) => sb.from('records').select(c, o).eq('tenant_id', t).eq('entity', ent).is('deleted_at', null), ent);
       rows = data.map(mapRec); m.set(ent, rows);
     }
     rows = rows.map(r => ({ ...r }));
     if (CLIN[ent] && rows.length) {
-      const { data: cl } = await sb.from('records_clinical').select('record_id,data').eq('tenant_id', t).in('record_id', rows.map(r => r.id).slice(0, 500));
-      if (cl && cl.length) { const ix = new Map(cl.map(c => [c.record_id, c.data])); rows.forEach(r => Object.assign(r, ix.get(r.id) || {})); }
+      const ix = await loadClin(t);
+      if (ix.size) rows.forEach(r => Object.assign(r, ix.get(r.id) || {}));
       else if (ent === 'exams') {
         const { data: unfit } = await sb.rpc('unfit_employees', { t });
         const set = new Set(unfit || []); const latest = {};
@@ -143,7 +169,7 @@
     Object.keys(o).forEach(k => { if (META.includes(k)) return; if (CLIN[ent] && CLIN[ent].includes(k)) clin[k] = o[k]; else data[k] = o[k]; });
     const row = { id, tenant_id: t, entity: ent, unit_id: ent === 'units' ? id : (nz(o.unit) || null), data, last_signature_id: opts.sig || null };
     const { error } = await sb.from('records').upsert(row); if (error) fail(error, ent);
-    if (Object.keys(clin).length) await sb.from('records_clinical').upsert({ record_id: id, tenant_id: t, data: clin });
+    if (Object.keys(clin).length) { await sb.from('records_clinical').upsert({ record_id: id, tenant_id: t, data: clin }); const ci = clinCache.get(t); if (ci) ci.then(ix => ix.set(id, { ...(ix.get(id) || {}), ...clin })).catch(() => {}); }
     const c = recCache.get(t);
     if (c) { const m = await c; const rows = m.get(ent) || []; const i = rows.findIndex(r => r.id === id); const full = { ...data, id, updatedAt: new Date().toISOString(), createdAt: i >= 0 ? rows[i].createdAt : new Date().toISOString(), createdBy: i >= 0 ? rows[i].createdBy : user.id, updatedBy: user.id }; if (i >= 0) rows[i] = full; else rows.push(full); m.set(ent, rows); }
     emit(`rec|${t}|${ent}`); emit(`audit|${t}`);

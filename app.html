@@ -204,6 +204,8 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:fixed;inset:0 auto 0 0;width:280px;z-index:40;transform:translateX(-102%);transition:transform .2s}.rail.open{transform:none}.top .menu-btn{display:inline-flex}.top .who{display:none}.top select{max-width:46vw}}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}.t{font-size:13px}.t th,.t td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:600;text-align:left}.cols{gap:2px}.col em{font-size:10px}.hbar{grid-template-columns:90px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){.rail{transition:none}.rail summary::before{transition:none}}
+.demoban{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;background:#0b1720;color:#eaf2f4;border-left:6px solid #f4a923;border-radius:8px;padding:9px 14px;margin-bottom:14px;font-size:13px}.demoban b{color:#f4a923;letter-spacing:.04em;font-size:13.5px}.demoban span{color:#a9bec5}
+@media print{.demoban{background:#fff;color:#000}.demoban span{color:#333}}
 </style>
 <link rel="stylesheet" href="theme.css">
 
@@ -252,7 +254,7 @@ const PLANS={Essencial:['E'],Business:['E','B'],Enterprise:['E','B','X']};
 
 /* ---------- Módulos (domínios) ---------- */
 const MODS=[
-['org','Organização','E','companies units departments sectors jobroles employees'],
+['org','Organização','E','companies units departments sectors workplaces workstations jobroles employees'],
 ['gov','Governança','X','goals meetings projects'],
 ['team','Equipe SST','B','professionals absences'],
 ['risk','Riscos e PGR','B','risks riskinv changes',['matrix','Matriz de riscos']],
@@ -264,17 +266,19 @@ const MODS=[
 ['mach','Máquinas e vasos de pressão','B','machines pressure',['map','Mapa por unidade']],
 ['flam','Inflamáveis e trabalho a quente','B','flaminst hotareas',['map','Mapa por unidade']],
 ['health','Saúde Ocupacional','B','exams leaves campaigns vaccinations',['agenda','Agenda']],
-['eng','Engenharia e Higiene','B','assessments instruments reports'],
+['eng','Engenharia e Higiene','B','assessments instruments reports ergo'],
 ['comp','NRs e Compliance','B','nrs requirements library',['nrpanel','Conformidade por NR']],
-['ops','Operações SST','E','inspections dds ddslib deviations'],
+['ops','Operações SST','E','inspections checklists dds ddslib deviations'],
 ['acc','Acidentes e Incidentes','B','incidents investigations hours',['tftg','Indicadores TF/TG']],
 ['ppe','EPI e EPC','B','ppe deliveries epc'],
 ['trn','Treinamentos','E','courses tsessions enrollments',['tmatrix','Matriz de treinamentos']],
 ['chem','Produtos Químicos','B','chemicals storages',['compat','Compatibilidade']],
-['cipa','CIPA','B','committees cmembers cmeetings elections candidates cipadocs',[['cipafreq','Frequência'],['cipacal','Calendário'],['cipaelec','Eleição']]],
+['cipa','CIPA','B','committees cmembers cmeetings elections candidates cipadocs sipat sipatevents',[['cipafreq','Frequência'],['cipacal','Calendário'],['cipaelec','Eleição']]],
 ['fire','Brigada e Emergências','X','brigadists fireeq drills emplans'],
-['sec','Segurança Patrimonial','X','posts rounds secocc visitors'],
-['ctr','Terceiros','X','contractors cworkers ctrainings intslots'],
+['sec','Segurança Patrimonial','X','posts rounds secocc visitors gatelog'],
+['ctr','Terceiros','X','contractors cworkers ctrdocs ctrainings intslots'],
+['env','Meio Ambiente','X','envaspects envlicenses envwaste envmonitor envocc'],
+['ctt','Contratos e regionais','X','regions clients contracts transfers'],
 ['fin','Gestão Financeira','X','costcenters budgets expenses',['budget','Painel orçamentário']],
 ['aud','Auditorias e Ações','E','actions audits ncs'],
 ['wf','Solicitações e Workflows','B','requests slarules'],
@@ -289,8 +293,8 @@ admcli:['Administrador do cliente','* adm','* adm','gerente'],
 diretor:['Diretor','*','','diretor'],
 gerente:['Gerente corporativo','*','*','gerente'],
 coord:['Coordenador de SST','*','*','coord'],
-eng:['Engenheiro de Segurança','org risk alt conf ptw nrg load mach flam eng comp ops acc ppe chem fire trn aud wf docs cipa ctr','risk alt conf ptw nrg load mach flam eng comp ops acc ppe chem fire aud wf docs','eng'],
-tec:['Técnico de Segurança','org risk alt conf ptw nrg load mach flam ops acc ppe trn chem cipa fire aud wf docs ctr','alt conf ptw nrg load mach flam ops acc ppe trn chem cipa fire aud wf docs','tec'],
+eng:['Engenheiro de Segurança','org risk alt conf ptw nrg load mach flam eng comp ops acc ppe chem fire trn aud wf docs cipa ctr env','risk alt conf ptw nrg load mach flam eng comp ops acc ppe chem fire aud wf docs env','eng'],
+tec:['Técnico de Segurança','org risk alt conf ptw nrg load mach flam ops acc ppe trn chem cipa fire aud wf docs ctr env','alt conf ptw nrg load mach flam ops acc ppe trn chem cipa fire aud wf docs env','tec'],
 assist:['Assistente de SST','org trn ppe docs wf ctr health team','trn ppe docs wf ctr','assist'],
 estag:['Estagiário','ops alt conf ptw nrg load mach flam trn docs','ops','tec'],
 med:['Médico da empresa (PCMSO)','org health acc eng docs wf','health eng docs wf','med',1],
@@ -298,14 +302,14 @@ medexam:['Médico examinador','org health','health','med',1,'agenda appointments
 medps:['Médico do pronto-socorro','org health acc','health acc','med',1,'agenda appointments exams leaves incidents investigations'],
 enf:['Enfermeiro do Trabalho','org health wf','health wf','enf',1],
 tecenf:['Técnico de Enfermagem','org health wf','health','enf',1],
-gestor:['Gestor de unidade','org risk alt conf ptw nrg load mach flam ops acc trn aud ctr wf ppe','aud wf ptw','gestor'],
+gestor:['Gestor de unidade','org risk alt conf ptw nrg load mach flam ops acc trn aud ctr wf ppe env ctt','aud wf ptw','gestor'],
 rh:['RH','org trn health wf ctr','org trn wf','rh'],
 prod:['Produção','ops alt conf ptw nrg load mach flam trn aud wf','ops wf ptw','prod'],
 manut:['Manutenção','ops risk alt conf ptw nrg load mach flam aud wf fire','ops wf nrg load mach ptw','manut'],
 compras:['Compras','ppe ctr fin wf load','ppe wf','compras'],
 fin:['Financeiro','fin ctr wf','fin wf','fin'],
-jur:['Jurídico','comp alt conf ptw nrg load mach flam acc docs ctr aud','','jur'],
-audit:['Auditoria','aud comp docs ops alt conf ptw nrg load mach flam','aud','jur'],
+jur:['Jurídico','comp alt conf ptw nrg load mach flam acc docs ctr aud env','','jur'],
+audit:['Auditoria','aud comp docs ops alt conf ptw nrg load mach flam env','aud','jur'],
 cipa:['CIPA','cipa ops aud wf docs','cipa wf','cipa'],
 brig:['Brigadista','fire alt conf ptw nrg load mach flam trn','fire','brig'],
 pat:['Segurança Patrimonial','sec ctr wf','sec wf','pat'],
@@ -315,35 +319,52 @@ colab:['Colaborador','','','portal']
 
 /* ---------- Entidades: chave:Rótulo:tipo[=arg][* obrigatório][! clínico][# coluna][~ vencimento][^ só leitura ao editar] ---------- */
 const ES={
+workplaces:['Locais de trabalho','name:Local:t*#|code:Código:t#|unit:Unidade:r=units*#|department:Departamento:r=departments|sector:Setor:r=sectors*#|envType:Ambiente:s=Interno industrial,Interno climatizado,Externo (pátio),Subterrâneo,Confinado#|activities:Atividades:ta|agents:Agentes de risco:ms=Ruído,Calor,Vibração,Poeiras minerais,Fumos metálicos,Agentes químicos,Radiação não ionizante,Eletricidade,Trabalho em altura,Espaço confinado,Máquinas e equipamentos,Movimentação de cargas,Trânsito industrial,Riscos ergonômicos|workers:Trabalhadores:n#|manager:Responsável:r=employees#|origin:Origem:s=Cadastro corporativo,Cadastro em campo|needsEval:Requer avaliação técnica:b|status:Situação:s=Aguardando aprovação,Aprovado,Reprovado,Inativo*#|description:Descrição:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
+workstations:['Postos de trabalho','name:Posto:t*#|code:Código:t#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|workplace:Local de trabalho:r=workplaces*#|jobrole:Função:r=jobroles#|shift:Turno:t|status:Situação:s=Ativo,Inativo#|description:Descrição:ta'],
+checklists:['Modelos de checklist','name:Checklist:t*#|kind:Tipo:s=Área,Equipamento,Ambiental,Comportamental,Ergonômica*#|norm:Referência:t#|items:Itens (um por linha):ta*|active:Ativo:b#'],
+ergo:['Ergonomia (AEP e AET)','title:Avaliação:t*#|kind:Tipo:s=AEP,AET*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|workstation:Posto de trabalho:r=workstations|jobrole:Função:r=jobroles#|method:Método:t|evaluator:Avaliador:r=employees#|date:Data:d*#|risk:Nível de risco:s=Baixo,Moderado,Alto*#|findings:Achados:ta|recommendations:Recomendações:ta|nextReview:Próxima revisão:d~#|status:Situação:s=Planejada,Concluída,Plano em andamento*#'],
+sipat:['SIPAT','title:SIPAT:t*#|unit:Unidade:r=units*#|committee:CIPA:r=committees|theme:Tema:t#|start:Início:d*#|end:Fim:d#|target:Público previsto:n|participants:Participantes:n#|evaluation:Avaliação média (0 a 5):n#|organizers:Organização:ta|status:Situação:s=Planejada,Em andamento,Concluída*#|notes:Observações:ta'],
+sipatevents:['Programação da SIPAT','title:Atividade:t*#|sipat:SIPAT:r=sipat*#|kind:Tipo:s=Palestra,Treinamento,Atividade prática,Campanha*#|when:Data e hora:dt*#|place:Local:t|speaker:Responsável:t#|group:Público:t|registered:Inscritos:n#|present:Presentes:n#|rating:Avaliação (0 a 5):n|materials:Materiais:t'],
+ctrdocs:['Documentos de terceiros','title:Documento:t*#|contractor:Empresa:r=contractors*#|cworker:Trabalhador:r=cworkers#|kind:Tipo:s=Contrato social,Certidão negativa de débitos,Apólice de seguro,PGR da contratada,PCMSO da contratada,ART,Ordem de serviço SST,Procedimento específico,ASO,Ficha de EPI,Integração de segurança,Certificado de treinamento,Autorização,Documento de veículo ou equipamento*#|issued:Emissão:d|valid:Validade:d~#|critical:Documento crítico (bloqueia o acesso):b|sentBy:Enviado por:t|status:Situação:s=Enviado,Em análise,Aprovado,Reprovado,Vencido*#|reviewer:Analisado por:r=employees|notes:Parecer:ta|file:Arquivo:att'],
+gatelog:['Registro de portaria','at:Data e hora:dt*#|unit:Unidade:r=units*#|gate:Posto:r=posts#|kind:Tipo:s=Colaborador,Terceiro,Visitante*#|person:Pessoa:t*#|badge:Crachá:t|employee:Colaborador:r=employees|cworker:Terceiro:r=cworkers|dir:Sentido:s=Entrada,Saída*#|result:Resultado:s=Liberado,Bloqueado*#|reason:Motivo do bloqueio:t#'],
+envaspects:['Aspectos e impactos ambientais','aspect:Aspecto:t*#|impact:Impacto:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors|activity:Atividade:t#|condition:Condição:s=Normal,Anormal,Emergência#|significance:Significância:s=Baixa,Média,Alta*#|control:Controle:ta|legal:Requisito legal:t|status:Situação:s=Ativo,Inativo#'],
+envlicenses:['Licenças e condicionantes','title:Licença ou condicionante:t*#|kind:Tipo:s=Licença prévia,Licença de instalação,Licença de operação,Outorga,Condicionante*#|unit:Unidade:r=units*#|number:Número:t#|agency:Órgão:t|parent:Licença de origem:r=envlicenses|requirement:Exigência:ta|issued:Emissão:d|valid:Validade:d~#|owner:Responsável:r=employees#|status:Situação:s=Vigente,Em renovação,Pendente,Atendida,Vencida*#'],
+envwaste:['Resíduos e MTR','description:Resíduo:t*#|class:Classe:s=Classe I · perigoso,Classe IIA · não inerte,Classe IIB · inerte*#|unit:Unidade:r=units*#|qty:Quantidade:n*#|uom:Medida:s=t,kg,m³,L|date:Data:d*#|mtr:MTR:t#|carrier:Transportador:r=contractors|destination:Destinação:t#|status:Situação:s=Armazenado,Em transporte,Destinado*#'],
+envmonitor:['Monitoramento ambiental','parameter:Parâmetro:t*#|kind:Tipo:s=Emissões atmosféricas,Efluentes,Água (consumo),Energia (consumo),Ruído ambiental,Resíduos*#|unit:Unidade:r=units*#|point:Ponto de medição:t|month:Mês (AAAA-MM):t*#|value:Resultado:n*#|limit:Limite ou meta:n#|uom:Medida:t#|lab:Laboratório:t|result:Situação:s=Conforme,Não conforme#'],
+envocc:['Ocorrências ambientais','title:Ocorrência:t*#|kind:Tipo:s=Derramamento,Vazamento,Emissão fora do padrão,Disposição irregular,Reclamação de comunidade,Outro*#|unit:Unidade:r=units*#|date:Data:d*#|severity:Gravidade:s=Baixa,Média,Alta*#|description:Descrição:ta|containment:Contenção:ta|status:Situação:s=Aberta,Em tratamento,Encerrada*#'],
+regions:['Regionais','name:Regional:t*#|code:Código:t#|states:Estados:t#|manager:Gestor:r=employees#'],
+clients:['Clientes','name:Cliente:t*#|segment:Segmento:s=Saúde,Indústria,Aeroportos,Shopping centers,Condomínios e educação#|region:Regional:r=regions#'],
+contracts:['Contratos','code:Código:t*#|name:Nome:t#|client:Cliente:r=clients*#|segment:Segmento:t#|region:Regional:r=regions#|city:Cidade:t|scope:Escopo:ta|start:Início:d|end:Fim:d~#|status:Situação:s=Ativo,Em mobilização,Suspenso,Encerrado*#|shifts:Escalas:t|headcountPlanned:Efetivo previsto:n|postsPlanned:Postos previstos:n|teams:Equipes:n|manager:Gerente:r=employees#|coordinator:Coordenador:r=employees|supervisor:Supervisor:r=employees|tst:Técnico de segurança:r=employees|engineer:Engenheiro de segurança:r=employees|slaTarget:Meta de SLA (%):n|slaActual:SLA realizado (%):n#|monthlyValue:Valor mensal:m'],
+transfers:['Transferências','employee:Colaborador:r=employees*#|fromUnit:Unidade de origem:r=units#|toUnit:Unidade de destino:r=units*#|fromContract:Contrato de origem:r=contracts|toContract:Contrato de destino:r=contracts|date:Data:d*#|reason:Motivo:t#'],
 tenants:['Clientes','name:Cliente:t*#|cnpj:CNPJ:t#|plan:Plano:s=Essencial,Business,Enterprise*#|status:Situação:s=Implantação,Ativo,Suspenso,Encerrado*#|seats:Usuários contratados:n*#|seatsInitial:Usuários no contrato inicial:n|base:Mensalidade base (inclui 1 usuário):m*|extra:Valor por usuário adicional:m*|implFee:Implantação (pagamento único):m*|implPaid:Implantação paga:b|implStage:Etapa da implantação:s=Contrato assinado,Estrutura cadastrada,Parametrização,Treinamento,Operação assistida,Concluída#|start:Início do contrato:d|renewal:Renovação:d~#|billing:Cobrança:s=Em dia,Em atraso,Isento#|endDate:Encerrado em:d|retention:Retenção de dados até:d|modules:Módulos contratados (vazio = conforme plano):ms=@MODS|demo:Ambiente de demonstração:b|notes:Observações:ta'],
-companies:['Empresas','name:Razão social:t*#|cnpj:CNPJ:t#|group:Grupo empresarial:t#|cnae:CNAE:t|grauRisco:Grau de risco (NR-4):s=1,2,3,4#'],
-units:['Unidades','name:Unidade:t*#|company:Empresa:r=companies*#|city:Cidade/UF:t#|headcount:Efetivo previsto:n|manager:Gestor:r=employees#'],
-departments:['Departamentos','name:Departamento:t*#|unit:Unidade:r=units*#'],
-sectors:['Setores','name:Setor:t*#|department:Departamento:r=departments#|unit:Unidade:r=units*#|area:Área:t#'],
+companies:['Empresas','name:Razão social:t*#|cnpj:CNPJ:t#|group:Grupo empresarial:t#|cnae:CNAE:t|grauRisco:Grau de risco (NR-4):s=1,2,3,4#|country:País:t#|code:Código:t|status:Situação:s=Ativa,Inativa|description:Descrição:ta'],
+units:['Unidades','name:Unidade:t*#|company:Empresa:r=companies*#|city:Cidade/UF:t#|headcount:Efetivo previsto:n|manager:Gestor:r=employees#|code:Código:t#|country:País:t#|state:Estado/UF:t|activity:Atividade:t|description:Descrição:ta|status:Situação:s=Ativa,Em implantação,Inativa|contract:Contrato:r=contracts|client:Cliente do contrato:r=clients|region:Regional:r=regions|segment:Segmento:t'],
+departments:['Departamentos','name:Departamento:t*#|unit:Unidade:r=units*#|code:Código:t#|manager:Responsável:r=employees#|status:Situação:s=Ativo,Inativo|description:Descrição:ta'],
+sectors:['Setores','name:Setor:t*#|department:Departamento:r=departments#|unit:Unidade:r=units*#|area:Área:t#|code:Código:t#|manager:Responsável:r=employees|status:Situação:s=Ativo,Inativo'],
 jobroles:['Funções','name:Função:t*#|cbo:CBO:t#|description:Descrição das atividades:ta'],
-employees:['Colaboradores','name:Nome:t*#|registration:Matrícula:t#|cpf:CPF:t|unit:Unidade:r=units*#|sector:Setor:r=sectors#|jobrole:Função:r=jobroles#|manager:Gestor direto:r=employees|admission:Admissão:d|status:Situação:s=Ativo,Afastado,Férias,Desligado*#|phone:Telefone:t#|email:E-mail:t|reintegrated:Reintegrado:b|relocated:Realocado:b|relocationNote:Realocação (origem e motivo):t|restrictions:Limitações e restrições de saúde ocupacional:ta!'],
+employees:['Colaboradores','name:Nome:t*#|registration:Matrícula:t#|cpf:CPF:t|unit:Unidade:r=units*#|sector:Setor:r=sectors#|jobrole:Função:r=jobroles#|manager:Gestor direto:r=employees|admission:Admissão:d|status:Situação:s=Ativo,Afastado,Férias,Desligado*#|phone:Telefone:t#|email:E-mail:t|reintegrated:Reintegrado:b|relocated:Realocado:b|relocationNote:Realocação (origem e motivo):t|restrictions:Limitações e restrições de saúde ocupacional:ta!|company:Empresa:r=companies|department:Departamento:r=departments|shift:Turno:s=Administrativo,Turno A,Turno B,Turno C,Turno D#|schedule:Jornada:t|history:Histórico funcional:ta|contract:Contrato:r=contracts|client:Cliente do contrato:r=clients|region:Regional:r=regions|segment:Segmento:t'],
 users:['Usuários','name:Nome:t*#|email:E-mail:t*#|profiles:Perfis de acesso:ms=@ROLES*#|units:Unidades permitidas (vazio = todas):mr=units|employee:Colaborador vinculado:r=employees#|active:Acesso ativo (conta como usuário contratado):b#|uid:Conta vinculada (automático pelo e-mail):p#'],
 goals:['Metas e objetivos','title:Meta:t*#|indicator:Indicador:t#|target:Alvo:n#|current:Realizado:n#|year:Ano:n*#|unit:Unidade:r=units#|owner:Responsável:r=employees|status:Situação:s=No prazo,Em risco,Atingida,Não atingida#'],
 meetings:['Reuniões e decisões','title:Reunião:t*#|date:Data:d*#|unit:Unidade:r=units#|participants:Participantes:t|decisions:Decisões registradas:ta|next:Próximos passos:ta'],
 projects:['Projetos','name:Projeto:t*#|unit:Unidade:r=units#|owner:Responsável:r=employees#|start:Início:d|end:Término previsto:d~#|budget:Investimento:m#|progress:Avanço %:n#|status:Situação:s=Planejado,Em execução,Concluído,Suspenso#'],
 professionals:['Profissionais de SST','name:Profissional:t*#|role:Função SST:s=Engenheiro de Segurança,Técnico de Segurança,Médico do Trabalho,Enfermeiro do Trabalho,Técnico de Enfermagem,Assistente,Estagiário,Prestador*#|council:Registro profissional:t#|councilValid:Validade do registro/certificação:d~#|units:Unidades atendidas:mr=units|shift:Turno:s=A,B,C,Administrativo,12x36 diurno,12x36 noturno#|weeklyHours:Horas semanais:n|contractType:Vínculo:s=CLT,PJ,Prestador|onVacation:Em férias:b#|vacationStart:Início das férias:d|vacationReturn:Retorno previsto:d'],
 absences:['Férias e ausências','professional:Profissional:r=professionals*#|type:Tipo:s=Férias,Licença,Afastamento,Treinamento*#|start:Início:d*#|end:Fim:d*#|substitute:Substituto:r=professionals#'],
-risks:['Riscos identificados','hazard:Perigo / fonte:t*#|riskType:Tipo:s=Físico,Químico,Biológico,Ergonômico,Acidente,Psicossocial*#|description:Dano possível:ta|unit:Unidade:r=units*#|sector:Setor:r=sectors#|jobrole:Função exposta:r=jobroles#|exposure:Exposição:s=Eventual,Intermitente,Habitual e permanente|prob:Probabilidade (1 a 5):n*|sev:Severidade (1 a 5):n*|controls:Controles existentes:ta|ppe:EPI requeridos:mr=ppe|nextReview:Próxima revisão:d~#|status:Situação:s=Ativo,Em tratamento,Eliminado*#'],
+risks:['Riscos identificados','hazard:Perigo / fonte:t*#|riskType:Tipo:s=Físico,Químico,Biológico,Ergonômico,Acidente,Psicossocial*#|description:Dano possível:ta|unit:Unidade:r=units*#|sector:Setor:r=sectors#|jobrole:Função exposta:r=jobroles#|exposure:Exposição:s=Eventual,Intermitente,Habitual e permanente|prob:Probabilidade (1 a 5):n*|sev:Severidade (1 a 5):n*|controls:Controles existentes:ta|ppe:EPI requeridos:mr=ppe|nextReview:Próxima revisão:d~#|status:Situação:s=Ativo,Em tratamento,Eliminado*#|workplace:Local de trabalho:r=workplaces|agent:Agente:t|source:Fonte geradora:t|ghe:GHE:t|measures:Medidas planejadas:ta|inventory:Inventário do PGR:r=riskinv'],
 confined:['Espaços confinados (NR-33)','code:Identificação:t*#|name:Descrição do espaço:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|kind:Tipo:s=Tanque,Silo,Vaso de pressão,Galeria/duto,Poço/caixa subterrânea,Reator,Caldeira,Fosso/vala,Outro*#|hazards:Riscos identificados:ms=Deficiência de oxigênio,Enriquecimento de oxigênio,Inflamáveis/explosivos,Gases tóxicos (H2S/CO),Engolfamento,Energias perigosas,Temperatura extrema,Ruído,Agentes biológicos|access:Acessos (quantidade e dimensões):t|volume:Volume aproximado (m³):n|ventilation:Ventilação requerida:s=Natural,Mecânica por insuflação,Mecânica por exaustão,A definir|signed:Sinalizado e protegido contra entrada não autorizada:b#|rescuePlan:Procedimento de resgate específico:b#|responsible:Responsável técnico:r=professionals|lastEval:Último reconhecimento/avaliação:d|nextEval:Próxima reavaliação:d~#|status:Situação:s=Ativo,Interditado,Desativado*#|notes:Medidas de controle e observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
 heightpts:['Pontos de trabalho em altura (NR-35)','code:Identificação:t*#|location:Local / ponto:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|kind:Tipo:s=Telhado/cobertura,Plataforma elevada,Escada fixa,Andaime,Mezanino,Estrutura metálica,Fachada,Caminhão/carroceria,Poste/torre,Outro*#|height:Altura máxima (m):n*#|system:Sistema de proteção:s=Linha de vida horizontal,Linha de vida vertical,Ponto de ancoragem fixo,Guarda-corpo,Rede de proteção,Plataforma com rodapé,Nenhum*#|anchorCert:Ancoragem certificada até:d~#|lifeline:Inspeção da linha de vida até:d~#|rescue:Plano de resgate em altura:b#|access:Acesso seguro definido:b#|status:Situação:s=Liberado,Restrito,Interditado*#|notes:Medidas de controle e observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
 gasdet:['Detectores de gás','tag:Identificação:t*#|model:Modelo / série:t#|gases:Gases monitorados:ms=O2,LEL/LIE,H2S,CO,NH3,SO2,Cl2,VOC|unit:Unidade:r=units#|bumpTest:Último bump test:d#|calibrationDue:Calibração válida até:d~#|status:Situação:s=Operante,Em calibração,Inoperante*#|photos:Fotos do local (até 3):ph'],
 heighteq:['Equipamentos para altura','tag:Identificação:t*#|kind:Tipo:s=Cinturão paraquedista,Talabarte duplo,Trava-quedas retrátil,Trava-quedas deslizante,Conector/mosquetão,Kit de resgate,Linha de vida portátil*#|ca:Nº do CA:t#|unit:Unidade:r=units*#|holder:Usuário / guarda:r=employees#|manufactured:Fabricação:d|lastInspection:Última inspeção:d|nextInspection:Próxima inspeção:d~#|status:Situação:s=Aprovado,Reprovado,Em quarentena,Descartado*#|photos:Fotos do local (até 3):ph'],
 elecinst:['Instalações e painéis elétricos (NR-10)','tag:Identificação:t*#|name:Painel / instalação:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|kind:Tipo:s=Subestação,Quadro geral (QGBT),Painel de distribuição,CCM,Painel de máquina,Gerador,Banco de capacitores,Outro*#|voltage:Tensão:s=Extra-baixa (até 50 V),Baixa tensão (até 1 kV),Alta tensão (acima de 1 kV)*#|prontuario:Integra o prontuário das instalações:b#|diagram:Diagrama unifilar atualizado:b#|signage:Sinalização e bloqueio de acesso:b|arcStudy:Estudo de energia incidente (arco elétrico):b|thermoNext:Próxima termografia:d~#|spdaValid:Laudo SPDA / aterramento válido até:d~#|status:Situação:s=Conforme,Com pendências,Interditado*#|notes:Pendências e observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
-lotopts:['Pontos de bloqueio (LOTO)','tag:Identificação:t*#|equipment:Equipamento / máquina:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|energies:Energias a isolar:ms=Elétrica,Hidráulica,Pneumática,Mecânica (gravidade/mola),Térmica,Química,Vapor,Radiação*#|points:Quantidade de pontos de bloqueio:n#|device:Dispositivos de bloqueio:t|procedure:Procedimento LOTO (código):t#|zeroCheck:Verificação de energia zero definida:b#|lastAudit:Última verificação em campo:d|nextAudit:Próxima verificação:d~#|status:Situação:s=Conforme,Com pendências,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
+lotopts:['Pontos de bloqueio (LOTO)','tag:Identificação:t*#|equipment:Equipamento / máquina:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|energies:Energias a isolar:ms=Elétrica,Hidráulica,Pneumática,Mecânica (gravidade/mola),Térmica,Química,Vapor,Radiação*#|points:Quantidade de pontos de bloqueio:n#|device:Dispositivos de bloqueio:t|procedure:Procedimento LOTO (código):t#|zeroCheck:Verificação de energia zero definida:b#|lastAudit:Última verificação em campo:d|nextAudit:Próxima verificação:d~#|status:Situação:s=Conforme,Com pendências,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|name:Nome:t'],
 elecauth:['Autorizações NR-10','employee:Trabalhador:r=employees*#|level:Condição (NR-10):s=Qualificado,Habilitado,Capacitado,Autorizado*#|scope:Escopo:s=Baixa tensão,Alta tensão,SEP,Somente manobras*#|basicValid:NR-10 básico válido até:d~#|sepValid:NR-10 SEP válido até:d~|authorized:Autorização formal emitida:b#|status:Situação:s=Autorizado,Suspenso,Vencido*#'],
-liftequip:['Equipamentos de movimentação','tag:Identificação:t*#|kind:Tipo:s=Ponte rolante,Pórtico,Talha elétrica,Talha manual,Empilhadeira,Guindaste,Caminhão munck,Plataforma elevatória (PEMT),Transpaleteira elétrica,Outro*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|capacity:Capacidade (t):n*#|manufacturer:Fabricante / modelo:t|year:Ano:n|lastInspection:Última inspeção:d|nextInspection:Próxima inspeção periódica:d~#|reportValid:Laudo / ART válido até:d~#|checklist:Checklist diário implantado:b#|status:Situação:s=Liberado,Restrito,Interditado*#|notes:Observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
+liftequip:['Equipamentos de movimentação','tag:Identificação:t*#|kind:Tipo:s=Ponte rolante,Pórtico,Talha elétrica,Talha manual,Empilhadeira,Guindaste,Caminhão munck,Plataforma elevatória (PEMT),Transpaleteira elétrica,Outro*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|capacity:Capacidade (t):n*#|manufacturer:Fabricante / modelo:t|year:Ano:n|lastInspection:Última inspeção:d|nextInspection:Próxima inspeção periódica:d~#|reportValid:Laudo / ART válido até:d~#|checklist:Checklist diário implantado:b#|status:Situação:s=Liberado,Restrito,Interditado*#|notes:Observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|name:Nome:t'],
 liftacc:['Acessórios de içamento','tag:Identificação:t*#|kind:Tipo:s=Cinta de poliéster,Corrente grau 80,Cabo de aço,Manilha,Gancho,Olhal,Balancim,Garra,Outro*#|wll:Carga máxima de trabalho (t):n*#|unit:Unidade:r=units*#|color:Cor de inspeção do período:t#|nextInspection:Inspeção válida até:d~#|status:Situação:s=Aprovado,Reprovado,Em quarentena,Descartado*#|photos:Fotos do local (até 3):ph'],
 operators:['Operadores autorizados','employee:Operador:r=employees*#|equipment:Equipamentos autorizados:ms=Ponte rolante,Pórtico,Talha,Empilhadeira,Guindaste,Caminhão munck,Plataforma elevatória (PEMT),Rigger / sinaleiro*#|courseValid:Capacitação válida até:d~#|asoValid:ASO válido até:d~#|badge:Cartão de autorização emitido:b#|status:Situação:s=Autorizado,Suspenso,Vencido*#'],
 liftplans:['Planos de içamento (rigging)','title:Plano de içamento:t*#|equipment:Equipamento:r=liftequip*#|unit:Unidade:r=units#|date:Data prevista:d*#|load:Peso total da carga (t):n*#|capacityPct:Utilização da capacidade (%):n#|critical:Içamento crítico:b#|rigger:Rigger responsável:r=employees#|approver:Aprovado por:r=professionals|status:Situação:s=Planejado,Aprovado,Executado,Cancelado*#|notes:Sequência, isolamento da área e comunicação:ta'],
-machines:['Inventário de máquinas (NR-12)','tag:Identificação:t*#|name:Máquina:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|kind:Tipo:s=Prensa,Guilhotina,Torno,Fresadora,Serra,Injetora,Esteira/transportador,Misturador,Robô/célula,Outra*#|manufacturer:Fabricante / modelo:t|year:Ano:n|appraisal:Apreciação de risco realizada:b#|appraisalDate:Data da apreciação:d|category:Categoria de segurança:s=B,1,2,3,4|guards:Proteções:s=Adequadas,Parciais,Inexistentes#|emergency:Parada de emergência funcional:b|manual:Manual em português:b|adequacy:Adequação NR-12:s=Adequada,Em adequação,Não adequada*#|nextInspection:Próxima inspeção de segurança:d~#|notes:Pendências:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
-pressure:['Caldeiras e vasos de pressão (NR-13)','tag:Identificação (TAG):t*#|name:Equipamento:t*#|unit:Unidade:r=units*#|kind:Tipo:s=Caldeira,Vaso de pressão,Tubulação,Tanque metálico de armazenamento*#|category:Categoria:s=Caldeira A,Caldeira B,Vaso I,Vaso II,Vaso III,Vaso IV,Vaso V,Não aplicável#|fluid:Fluido:t#|pmta:PMTA (kPa):n#|logbook:Prontuário e registro de segurança:b#|extNext:Próxima inspeção externa:d~#|intNext:Próxima inspeção interna:d~#|valveNext:Calibração da válvula de segurança:d~#|operator:Operador capacitado:b#|status:Situação:s=Em operação,Fora de operação,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
-flaminst:['Instalações com inflamáveis (NR-20)','name:Instalação:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|activity:Atividades:ms=Extração,Produção,Armazenamento,Transferência,Manuseio,Manipulação*#|product:Inflamáveis / combustíveis:t#|volume:Capacidade (m³):n#|class:Classe da instalação:s=Classe I,Classe II,Classe III*#|riskAnalysis:Análise de riscos realizada:b#|analysisDate:Data da análise:d|responsePlan:Plano de resposta a emergências:b#|nextReview:Próxima revisão:d~#|status:Situação:s=Conforme,Com pendências,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
-hotareas:['Áreas de trabalho a quente','name:Área / local:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|rule:Regra:s=Liberada permanentemente,Exige PT a quente,Proibida*#|zone:Classificação de área:s=Não classificada,Zona 0,Zona 1,Zona 2,Zona 20,Zona 21,Zona 22#|fireWatch:Exige vigia de fogo:b#|extinguisher:Extintor no local:b#|gasTest:Exige medição de gases:b|status:Situação:s=Ativo,Revisar*#|notes:Observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph'],
+machines:['Inventário de máquinas (NR-12)','tag:Identificação:t*#|name:Máquina:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|kind:Tipo:s=Prensa,Guilhotina,Torno,Fresadora,Serra,Injetora,Esteira/transportador,Misturador,Robô/célula,Outra*#|manufacturer:Fabricante / modelo:t|year:Ano:n|appraisal:Apreciação de risco realizada:b#|appraisalDate:Data da apreciação:d|category:Categoria de segurança:s=B,1,2,3,4|guards:Proteções:s=Adequadas,Parciais,Inexistentes#|emergency:Parada de emergência funcional:b|manual:Manual em português:b|adequacy:Adequação NR-12:s=Adequada,Em adequação,Não adequada*#|nextInspection:Próxima inspeção de segurança:d~#|notes:Pendências:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|nr:Norma:t'],
+pressure:['Caldeiras e vasos de pressão (NR-13)','tag:Identificação (TAG):t*#|name:Equipamento:t*#|unit:Unidade:r=units*#|kind:Tipo:s=Caldeira,Vaso de pressão,Tubulação,Tanque metálico de armazenamento*#|category:Categoria:s=Caldeira A,Caldeira B,Vaso I,Vaso II,Vaso III,Vaso IV,Vaso V,Não aplicável#|fluid:Fluido:t#|pmta:PMTA (kPa):n#|logbook:Prontuário e registro de segurança:b#|extNext:Próxima inspeção externa:d~#|intNext:Próxima inspeção interna:d~#|valveNext:Calibração da válvula de segurança:d~#|operator:Operador capacitado:b#|status:Situação:s=Em operação,Fora de operação,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|sector:Setor:r=sectors'],
+flaminst:['Instalações com inflamáveis (NR-20)','name:Instalação:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|activity:Atividades:ms=Extração,Produção,Armazenamento,Transferência,Manuseio,Manipulação*#|product:Inflamáveis / combustíveis:t#|volume:Capacidade (m³):n#|class:Classe da instalação:s=Classe I,Classe II,Classe III*#|riskAnalysis:Análise de riscos realizada:b#|analysisDate:Data da análise:d|responsePlan:Plano de resposta a emergências:b#|nextReview:Próxima revisão:d~#|status:Situação:s=Conforme,Com pendências,Interditado*#|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|tag:Identificação:t'],
+hotareas:['Áreas de trabalho a quente','name:Área / local:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|rule:Regra:s=Liberada permanentemente,Exige PT a quente,Proibida*#|zone:Classificação de área:s=Não classificada,Zona 0,Zona 1,Zona 2,Zona 20,Zona 21,Zona 22#|fireWatch:Exige vigia de fogo:b#|extinguisher:Extintor no local:b#|gasTest:Exige medição de gases:b|status:Situação:s=Ativo,Revisar*#|notes:Observações:ta|geo:Localização (GPS):g|photos:Fotos do local (até 3):ph|tag:Identificação:t'],
 riskinv:['Inventário do PGR (versões)','title:Inventário:t*#|unit:Unidade:r=units*#|version:Versão:t#|scope:Escopo (setores, GHE, atividades):ta|link:Local do documento:t|author:Elaborado por:r=employees#|analyst:Analista (engenharia):r=employees#|approver:Aprovador:r=employees#|status:Situação:s=Rascunho,Em análise,Aguardando aprovação,Aprovado,Reprovado#^|notes:Observações:ta|photos:Imagens do documento:ph'],
 ddslib:['Biblioteca de DDS','title:Título:t*#|subject:Assunto:s=Segurança comportamental,Uso correto de EPIs e EPCs,Trabalho em altura,Espaço confinado,Trabalho a quente,Bloqueio e etiquetagem de energias perigosas,Movimentação de cargas,Máquinas e equipamentos,Ergonomia,Saúde mental,Prevenção de acidentes,Meio ambiente,Segurança no trânsito,Organização e limpeza,Prevenção de incêndios,Primeiros socorros,Outro*#|segment:Segmentação:s=Geral,Indústria,Construção,Logística,Mineração,Serviços,Saúde,Escritório#|activity:Atividade:t#|text:Texto do DDS:ta*'],
 vaccinations:['Vacinações','campaign:Campanha:r=campaigns*#|employee:Funcionário:r=employees*#|vaccine:Vacina aplicada:t*#|date:Data da aplicação:d*#|dose:Dose:s=1ª dose,2ª dose,3ª dose,Reforço,Dose única*#|applier:Responsável pela aplicação:t#|lot:Lote:t'],
@@ -365,41 +386,41 @@ reports:['Laudos e programas','title:Laudo/relatório:t*#|kind:Tipo:s=LTCAT,Laud
 nrs:['Normas Regulamentadoras','code:Norma:t*#|title:Título:t*#|status:Situação:s=Vigente,Revogada*#|lastUpdate:Última atualização conhecida:t#|notes:Observações:ta'],
 requirements:['Requisitos e aplicabilidade','nr:Norma:r=nrs*#|item:Item / requisito:t*#|unit:Unidade:r=units*#|applicability:Aplicabilidade:s=Aplicável,Não aplicável,Em análise*#|status:Conformidade:s=Conforme,Parcial,Não conforme,Não avaliado*#|evidence:Evidência:ta|owner:Responsável:r=employees|due:Prazo de adequação:d~#'],
 library:['Biblioteca técnica','title:Documento técnico:t*#|kind:Natureza:s=Legislação,NR,Norma ABNT (referência técnica),NHO Fundacentro (referência técnica),Procedimento interno*#|reference:Referência:t#|valid:Situação:s=Vigente,Histórico#|notes:Notas:ta'],
-inspections:['Inspeções','title:Inspeção:t*#|kind:Tipo:s=Rotina,Área,Equipamento,Ergonômica,Comportamental,CIPA*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|place:Local:t|inspector:Responsável:r=employees#|date:Data:d*#|time:Horário:t|status:Situação:s=Programada,Em andamento,Concluída,Cancelada*#|checklist:Itens verificados:n|nonconform:Itens não conformes:n#|findings:Condições encontradas:ta|photos:Evidências fotográficas (mínimo 3):ph'],
-dds:['DDS','topic:Tema:t*#|libRef:Tema da biblioteca:r=ddslib|unit:Planta:r=units*#|department:Departamento:r=departments#|date:Data:d*#|leader:Responsável:r=employees#|participants:Participantes:mr=employees|content:Conteúdo abordado:ta|attendees:Participantes (qtd):n#|notes:Observações:ta'],
+inspections:['Inspeções','title:Inspeção:t*#|kind:Tipo:s=Rotina,Área,Equipamento,Ergonômica,Comportamental,CIPA,Ambiental*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|workplace:Local de trabalho:r=workplaces|checklistRef:Modelo de checklist:r=checklists|place:Local:t|inspector:Responsável:r=employees#|date:Data:d*#|time:Horário:t|status:Situação:s=Programada,Em andamento,Concluída,Cancelada*#|checklist:Itens verificados:n|nonconform:Itens não conformes:n#|findings:Condições encontradas:ta|photos:Evidências fotográficas (mínimo 3):ph|stage:Etapa:s=Programada,Em andamento,Aguardando correção,Concluída#|riskLevel:Nível de risco:s=Baixo,Moderado,Alto,Crítico|owner:Responsável pela correção:r=employees|due:Prazo da correção:d'],
+dds:['DDS','topic:Tema:t*#|libRef:Tema da biblioteca:r=ddslib|unit:Planta:r=units*#|department:Departamento:r=departments#|date:Data:d*#|leader:Responsável:r=employees#|participants:Participantes:mr=employees|content:Conteúdo abordado:ta|attendees:Participantes (qtd):n#|notes:Observações:ta|sector:Setor:r=sectors|actionsNote:Encaminhamentos:ta'],
 permits:['Permissões e APR','number:Número:t#|kind:Tipo:s=PET · Entrada e trabalho em espaço confinado (NR-33),PTA · Trabalho em altura (NR-35),APR · Análise preliminar de risco,PT · Trabalho a quente,PT · Serviços em eletricidade (NR-10),PT · Bloqueio de energias perigosas (LOTO),PT · Içamento de cargas,PT · Escavação,PT · Trabalho geral*#|activity:Atividade:t*#|unit:Unidade:r=units*#|sector:Setor:r=sectors|place:Local / área:t|requester:Requisitante:r=employees#|approver:Liberador:r=employees#|from:Início:dt*#|to:Término:dt*|status:Situação:s=Solicitada,Rascunho,Aguardando liberação,Liberada,Suspensa,Encerrada,Cancelada*#|space:Espaço confinado:r=confined|hpoint:Ponto de trabalho em altura:r=heightpts|elec:Instalação elétrica:r=elecinst|loto:Ponto de bloqueio (LOTO):r=lotopts|lift:Equipamento de movimentação:r=liftequip|hot:Área de trabalho a quente:r=hotareas|aprRef:APR vinculada:r=permits|measures:Medidas adicionais:ta|photos:Fotos:ph'],
 deviations:['Desvios e observações','description:Desvio:t*#|details:Descrição detalhada:ta*|kind:Tipo:s=Condição insegura,Ato inseguro,Observação positiva*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|location:Local da ocorrência:t#|date:Data:d*#|reporter:Responsável pelo registro:r=employees|severity:Gravidade:s=Baixa,Média,Alta,Crítica#|action:Ação corretiva:ta|owner:Responsável pela tratativa:r=employees#|due:Prazo:d~#|status:Situação:s=Aberto,Em tratamento,Tratado,Encerrado*#|conclusion:Conclusão e evidência:ta|photos:Evidências fotográficas:ph'],
 incidents:['Ocorrências','title:Ocorrência:t*#|kind:Classificação:s=Acidente com afastamento,Acidente sem afastamento,Acidente de trajeto,Incidente,Quase acidente,Primeiros socorros*#|date:Data:d*#|unit:Unidade:r=units*#|sector:Setor:r=sectors#|employee:Acidentado:r=employees#|jobrole:Função:r=jobroles|daysLost:Dias perdidos:n#|daysDebited:Dias debitados:n|cause:Causa principal (6M):s=Método,Máquina,Material,Mão de obra,Meio ambiente,Medição#|cat:Nº da CAT:t|description:Descrição:ta|status:Situação:s=Registrada,Em investigação,Concluída*#'],
 investigations:['Investigações','incident:Ocorrência:r=incidents*#|method:Método:s=5 Porquês,Ishikawa,Árvore de causas*#|leader:Coordenador:r=employees#|witnesses:Testemunhas:t|why1:Por quê 1 / causa imediata:ta|why2:Por quê 2:ta|why3:Por quê 3:ta|why4:Por quê 4:ta|why5:Por quê 5 / causa raiz:ta|conclusion:Conclusão:ta|date:Concluída em:d#'],
 hours:['Horas-homem trabalhadas','unit:Unidade:r=units*#|month:Competência (AAAA-MM):t*#|kind:Tipo:s=Próprios,Terceiros#|workers:Trabalhadores:n#|dailyHours:Jornada diária (h):n#|days:Dias trabalhados:n#|overtime:Horas extras:n|absent:Horas não trabalhadas:n|hht:Horas-homem trabalhadas:n#|source:Fonte:t'],
-ppe:['EPIs','name:EPI:t*#|ca:Nº do CA:t*#|caValid:Validade do CA:d~#|manufacturer:Fabricante:t|supplier:Fornecedor:t|stock:Estoque:n*#|minStock:Estoque mínimo:n#|unitCost:Custo unitário:m#|lifeDays:Vida útil (dias):n|jobroles:Funções que exigem:mr=jobroles'],
-deliveries:['Entregas de EPI','ppe:EPI:r=ppe*#^|employee:Colaborador:r=employees#|exceptional:Entrega excepcional (terceiro ou visitante):b#|recipientType:Tipo de recebedor:s=Terceiro,Visitante|recipientName:Nome do recebedor:t|recipientDoc:Documento do recebedor:t|recipientCompany:Empresa do recebedor:t|qty:Quantidade:n*#|date:Data:d*#|reason:Motivo:s=Primeira entrega,Substituição,Perda,Devolução*#'],
+ppe:['EPIs','name:EPI:t*#|ca:Nº do CA:t*#|caValid:Validade do CA:d~#|manufacturer:Fabricante:t|supplier:Fornecedor:t|stock:Estoque:n*#|minStock:Estoque mínimo:n#|unitCost:Custo unitário:m#|lifeDays:Vida útil (dias):n|jobroles:Funções que exigem:mr=jobroles|category:Categoria:s=Cabeça,Olhos e face,Auditiva,Respiratória,Tronco,Membros superiores,Mãos,Pernas,Pés,Corpo inteiro,Altura,Pele#'],
+deliveries:['Entregas de EPI','ppe:EPI:r=ppe*#^|employee:Colaborador:r=employees#|exceptional:Entrega excepcional (terceiro ou visitante):b#|recipientType:Tipo de recebedor:s=Terceiro,Visitante|recipientName:Nome do recebedor:t|recipientDoc:Documento do recebedor:t|recipientCompany:Empresa do recebedor:t|qty:Quantidade:n*#|date:Data:d*#|reason:Motivo:s=Primeira entrega,Substituição,Perda,Devolução*#|confirmed:Recebimento confirmado:b|confirmation:Forma de confirmação:t'],
 epc:['EPC','name:EPC/equipamento:t*#|unit:Unidade:r=units*#|location:Local:t#|nextInspection:Próxima inspeção:d~#|status:Situação:s=Operante,Em manutenção,Inoperante*#'],
 courses:['Cursos','name:Curso:t*#|nr:Norma:r=nrs#|hours:Carga horária:n#|validityMonths:Validade (meses):n#|jobroles:Funções obrigatórias:mr=jobroles|content:Conteúdo programático:ta|provider:Fornecedor:t|cost:Custo por participante:m'],
 tsessions:['Turmas','course:Curso:r=courses*#|date:Data:d*#|instructor:Instrutor:t#|unit:Unidade:r=units#|seats:Vagas:n#|status:Situação:s=Programada,Realizada,Cancelada*#'],
 enrollments:['Inscrições e presença','session:Turma:r=tsessions*#|employee:Participante:r=employees*#|presence:Presença:s=Inscrito,Presente,Ausente*#|grade:Nota:n#|approved:Aprovado:b#'],
-chemicals:['Produtos químicos','name:Produto:t*#|cas:CAS:t#|hazard:Classe de perigo principal (GHS):s=Inflamável,Oxidante,Ácido corrosivo,Base corrosiva,Tóxico,Explosivo,Gás sob pressão,Irritante,Perigoso ao ambiente*#|hStatements:Frases H:t|storage:Local de armazenamento:r=storages*#|qty:Quantidade:n#|uom:Unidade:s=L,kg,un|sdsDate:Revisão da FDS:d#|manufacturer:Fabricante:t'],
+chemicals:['Produtos químicos','name:Produto:t*#|cas:CAS:t#|hazard:Classe de perigo principal (GHS):s=Inflamável,Oxidante,Ácido corrosivo,Base corrosiva,Tóxico,Explosivo,Gás sob pressão,Irritante,Perigoso ao ambiente*#|hStatements:Frases H:t|storage:Local de armazenamento:r=storages*#|qty:Quantidade:n#|uom:Unidade:s=L,kg,un|sdsDate:Revisão da FDS:d#|manufacturer:Fabricante:t|composition:Composição:t|pictograms:Pictogramas GHS:ms=GHS01,GHS02,GHS03,GHS04,GHS05,GHS06,GHS07,GHS08,GHS09|pStatements:Frases P:t|storageRule:Regra de armazenamento:t|incompatible:Incompatibilidades:t|ppeRequired:EPI necessário:mr=ppe|handling:Manuseio:ta|emergency:Emergência:ta|disposal:Descarte:t|sectors:Setores de uso:mr=sectors|responsible:Responsável:r=employees|revision:Revisão da FDS:t|sdsNote:Observação sobre a FDS:t|history:Histórico:ta'],
 storages:['Locais de armazenamento','name:Local:t*#|unit:Unidade:r=units*#|ventilated:Ventilado:b#|containment:Bacia de contenção:b#|capacity:Capacidade:t'],
 committees:['Comissões','name:Comissão:t*#|unit:Unidade:r=units*#|start:Início do mandato:d*#|end:Fim do mandato:d*~#'],
 cmembers:['Membros','committee:Comissão:r=committees*#|employee:Membro:r=employees*#|role:Cargo:s=Presidente,Vice-presidente,Secretário,Membro*#|origin:Representação:s=Empregados (eleito),Empregador (indicado)*#|tenure:Titularidade:s=Titular,Suplente#'],
 cmeetings:['Reuniões e atas','committee:Comissão:r=committees*#|date:Data:d*#|time:Horário:t#|place:Local:t|kind:Tipo:s=Ordinária,Extraordinária#|status:Situação:s=Agendada,Convocada,Realizada,Cancelada#|agenda:Pauta:ta|minutes:Observações da ata:ta|attendees:Presentes:n#'],
 brigadists:['Brigadistas','employee:Brigadista:r=employees*#|unit:Unidade:r=units*#|leader:Líder:b#|certValid:Certificado válido até:d~#|shift:Turno:s=A,B,C,Administrativo#'],
 fireeq:['Equipamentos de emergência','code:Identificação:t*#|kind:Tipo:s=Extintor,Hidrante,Mangueira,Alarme,Detector,Iluminação de emergência,Sinalização*#|unit:Unidade:r=units*#|location:Localização:t#|nextInspection:Próxima inspeção:d~#|nextMaintenance:Próxima manutenção/recarga:d~#|status:Situação:s=Conforme,Não conforme,Em manutenção*#'],
-drills:['Simulados','unit:Unidade:r=units*#|date:Data:d*#|scenario:Cenário:t#|evacTime:Tempo de abandono (min):n#|participants:Participantes:n#|evaluation:Avaliação:ta'],
+drills:['Simulados','unit:Unidade:r=units*#|date:Data:d*#|scenario:Cenário:t#|evacTime:Tempo de abandono (min):n#|participants:Participantes:n#|evaluation:Avaliação:ta|improvement:Pontos de melhoria:ta|observations:Observações:ta'],
 emplans:['Planos de emergência','title:Plano de emergência:t*#|unit:Unidade:r=units*#|meetingPoint:Ponto de encontro:t#|revision:Revisado em:d|nextRevision:Próxima revisão:d~#'],
 posts:['Postos','name:Posto:t*#|unit:Unidade:r=units*#|shift:Turno:t#|staff:Vigilantes:n#'],
 rounds:['Rondas','post:Posto:r=posts*#|when:Data e hora:dt*#|guard:Vigilante:t#|checkpoints:Pontos verificados:n#|anomalies:Anomalias:ta'],
 secocc:['Ocorrências patrimoniais','title:Ocorrência:t*#|kind:Tipo:s=Furto,Invasão,Dano ao patrimônio,Alarme,Acesso indevido,Outro*#|unit:Unidade:r=units*#|when:Data e hora:dt*#|status:Situação:s=Aberta,Em apuração,Encerrada*#|description:Descrição:ta'],
 visitors:['Visitantes','name:Visitante:t*#|document:Documento:t#|unit:Unidade:r=units*#|host:Anfitrião:r=employees#|in:Entrada:dt*#|out:Saída:dt#|vehicle:Veículo/placa:t'],
-contractors:['Empresas contratadas','name:Empresa contratada:t*#|cnpj:CNPJ:t#|service:Serviço:t#|contractEnd:Fim do contrato:d~#|docsValid:Documentação válida até:d~#|status:Situação:s=Em homologação,Aprovada,Bloqueada,Encerrada*#|score:Avaliação (0 a 10):n#|evalNotes:Observações da avaliação:ta|supervisors:Responsáveis pela supervisão:ta|sstContacts:Contatos da equipe de SST (nome, função, telefone, e-mail):ta'],
-cworkers:['Trabalhadores terceiros','name:Trabalhador terceiro:t*#|contractor:Empresa:r=contractors*#|jobrole:Função:r=jobroles#|unit:Unidade:r=units#|document:Documento:t|integration:Integração realizada em:d#|integrationSlot:Integração agendada:r=intslots|asoValid:ASO válido até:d~#|trainingValid:Treinamentos válidos até:d~|status:Situação:s=Liberado,Pendente,Bloqueado*#'],
+contractors:['Empresas contratadas','name:Empresa contratada:t*#|cnpj:CNPJ:t#|service:Serviço:t#|contractEnd:Fim do contrato:d~#|docsValid:Documentação válida até:d~#|status:Situação:s=Em homologação,Aprovada,Bloqueada,Encerrada*#|score:Avaliação (0 a 10):n#|evalNotes:Observações da avaliação:ta|supervisors:Responsáveis pela supervisão:ta|sstContacts:Contatos da equipe de SST (nome, função, telefone, e-mail):ta|contractNo:Nº do contrato:t#|representative:Representante legal:t|contractManager:Responsável contratual da empresa:t|fiscal:Gestor fiscal:r=employees|units:Unidades de atuação:mr=units|contractStart:Início do contrato:d|scope:Escopo do serviço:ta'],
+cworkers:['Trabalhadores terceiros','name:Trabalhador terceiro:t*#|contractor:Empresa:r=contractors*#|jobrole:Função:r=jobroles#|unit:Unidade:r=units#|document:Documento:t|integration:Integração realizada em:d#|integrationSlot:Integração agendada:r=intslots|asoValid:ASO válido até:d~#|trainingValid:Treinamentos válidos até:d~|status:Situação:s=Liberado,Pendente,Bloqueado*#|registration:Matrícula:t#|activities:Atividades autorizadas:t|contract:Contrato:r=contracts|client:Cliente do contrato:r=clients|region:Regional:r=regions|segment:Segmento:t'],
 costcenters:['Centros de custo','code:Código:t*#|name:Centro de custo:t*#|unit:Unidade:r=units#'],
 budgets:['Orçamento','title:Rubrica:t*#|year:Ano:n*#|unit:Unidade:r=units#|costcenter:Centro de custo:r=costcenters#|category:Natureza:s=OPEX,CAPEX*#|group:Grupo:s=Equipe,Treinamentos,EPI,Saúde,Engenharia,Serviços,Equipamentos,Outros#|amount:Orçado:m*#'],
 expenses:['Despesas','description:Despesa:t*#|budget:Rubrica:r=budgets*#|supplier:Fornecedor:t#|date:Data:d*#|amount:Valor:m*#|status:Situação:s=Previsto,Comprometido,Realizado*#'],
 actions:['Planos de ação','title:O que será feito (What):t*#|origin:Origem:s=Inspeção,Auditoria,Não conformidade,Acidente/incidente,Risco/PGR,CIPA,Desvio,Compliance,Outro*#|kind:Natureza:s=Corretiva,Preventiva,Melhoria#|why:Por que (Why):ta|where:Onde (Where):t|unit:Unidade:r=units*#|owner:Quem (Who):r=employees*#|approver:Aprovador:r=employees|due:Quando / prazo (When):d*#|how:Como (How):ta|cost:Quanto custa (How much):m|priority:Prioridade:s=Baixa,Média,Alta,Crítica#|status:Situação:s=Aberta,Em andamento,Concluída,Eficácia validada,Reaberta,Cancelada*#|evidence:Evidência / verificação de eficácia:ta'],
 audits:['Auditorias','title:Auditoria:t*#|kind:Tipo:s=Interna,Externa,Legal,Certificação*#|unit:Unidade:r=units*#|auditor:Auditor:t#|date:Data:d*#|scope:Escopo:ta|status:Situação:s=Planejada,Em execução,Concluída*#|score:Conformidade %:n#'],
-ncs:['Não conformidades','title:Não conformidade:t*#|audit:Auditoria:r=audits#|unit:Unidade:r=units*#|criticality:Criticidade:s=Baixa,Média,Alta,Crítica*#|requirement:Requisito:t|cause:Causa:ta|status:Situação:s=Aberta,Em tratamento,Encerrada,Reaberta*#|date:Data:d#'],
-requests:['Solicitações','title:Solicitação:t*#|type:Processo:s=@PROC*#|priority:Prioridade:s=Baixa,Média,Alta,Crítica*#|unit:Unidade:r=units#|employee:Funcionário relacionado:r=employees#|requester:Solicitante:r=users#^|assignee:Responsável:r=users#|due:Prazo SLA:dt#|status:Situação:s=Aberto,Em análise,Aguardando aprovação,Aguardando informação,Em andamento,Em validação,Concluído,Reprovado,Cancelado#^|details:Detalhes:ta'],
+ncs:['Não conformidades','title:Não conformidade:t*#|audit:Auditoria:r=audits#|unit:Unidade:r=units*#|criticality:Criticidade:s=Baixa,Média,Alta,Crítica*#|requirement:Requisito:t|cause:Causa:ta|status:Situação:s=Aberta,Em tratamento,Encerrada,Reaberta*#|date:Data:d#|domain:Domínio:s=Qualidade,Segurança,Meio Ambiente#|owner:Responsável:r=employees|due:Prazo:d'],
+requests:['Solicitações','title:Solicitação:t*#|type:Processo:s=@PROC*#|priority:Prioridade:s=Baixa,Média,Alta,Crítica*#|unit:Unidade:r=units#|employee:Funcionário relacionado:r=employees#|requester:Solicitante:r=users#^|assignee:Responsável:r=users#|due:Prazo SLA:dt#|status:Situação:s=Aberto,Em análise,Aguardando aprovação,Aguardando informação,Em andamento,Em validação,Concluído,Reprovado,Cancelado#^|details:Detalhes:ta|protocol:Protocolo:t#'],
 slarules:['Regras de SLA','type:Processo:s=@PROC*#|priority:Prioridade:s=Baixa,Média,Alta,Crítica*#|hours:Prazo (horas):n*#|escalateTo:Escalonar para:r=users#'],
 documents:['Documentos','title:Documento:t*#|kind:Tipo:s=Procedimento,Instrução de trabalho,Política,Formulário,Laudo,Certificado,Outro*#|code:Código:t#|version:Versão:t#|unit:Unidade:r=units#|owner:Responsável:r=employees#|approval:Aprovação:s=Rascunho,Em revisão,Aprovado,Obsoleto*#|valid:Validade:d~#|link:Local do arquivo:t']
 };
@@ -417,7 +438,7 @@ const UNQ={employees:[['cpf'],['registration']],users:[['email']],ppe:[['ca']],n
 /* ---------- Estado ---------- */
 let DB=null,USER=null,SAMPLE=null,DL=null,BOOTED=false;
 const ME={id:null,name:'',admin:false};
-let TEN=[],MYTEN=[],TID=null,T=null,SET={},MYU=null,ASROLE=null,D={},IDX={},AUD=[],SUBS=[],LOADING=0;
+let TEN=[],MYTEN=[],TID=null,T=null,SET={},MYU=null,ASROLE=null,ASUSER=null,DCTRY='',D={},IDX={},AUD=[],SUBS=[],LOADING=0;
 let DUNIT='',DYEAR=new Date().getFullYear(),DRILL=null,DROLE=null;
 const VS={};
 const checked=new Set();
@@ -425,7 +446,7 @@ const V=$('#view');
 
 /* ---------- Permissões (RBAC + ABAC por unidade) ---------- */
 const expand=s=>{const a=[];(s||'').split(' ').forEach(x=>{if(x==='*')MODS.forEach(m=>m.id!=='adm'&&a.push(m.id));else if(x)a.push(x)});return a};
-function myRoles(){if(ME.admin&&ASROLE)return [ASROLE];const r=MYU?.active?(MYU.profiles||[]).filter(x=>ROLES[x]):[];if(ME.admin&&!r.includes('admcli'))r.push('admcli');return r}
+function myRoles(){if(ME.admin&&ASUSER)return (ASUSER.profiles||[]).filter(x=>ROLES[x]);if(ME.admin&&ASROLE)return [ASROLE];const r=MYU?.active?(MYU.profiles||[]).filter(x=>ROLES[x]):[];if(ME.admin&&!r.includes('admcli'))r.push('admcli');return r}
 function tenMods(){if(!T)return[];const ov=T.modules&&T.modules.length?T.modules:null;const base=ov||MODS.filter(m=>(PLANS[T.plan]||PLANS.Essencial).includes(m.tier)).map(m=>m.id);return [...new Set([...base,'org','adm'])]}
 const canR=m=>tenMods().includes(m)&&myRoles().some(r=>expand(ROLES[r][1]).includes(m));
 const locked=()=>T&&(T.status==='Suspenso'||T.status==='Encerrado');
@@ -434,8 +455,8 @@ const canSens=()=>myRoles().some(r=>ROLES[r][4]);
 const wfAll=()=>myRoles().some(r=>['admcli','diretor','gerente','coord','eng','tec','assist','gestor'].includes(r));
 const canApprove=()=>myRoles().some(r=>['admcli','gerente','coord','gestor','diretor'].includes(r));
 const canAudit=()=>myRoles().some(r=>['admcli','gerente','audit','diretor'].includes(r));
-const plat=()=>ME.admin&&!ASROLE;
-const allowedUnits=()=>ME.admin?[]:(MYU?.units||[]);
+const plat=()=>ME.admin&&!ASROLE&&!ASUSER;
+const allowedUnits=()=>ME.admin&&!ASUSER?[]:(MYU?.units||[]);
 
 /* ---------- Acesso a dados ---------- */
 const colPath=e=>e==='tenants'?'tenants':`t/${TID}/${e}`;
@@ -444,7 +465,8 @@ const rowsAll=e=>D[e]||[];
 function unitOf(e,r,dep=0){if(!r)return null;if(e==='units')return r.id;if(r.unit)return r.unit;if(dep>2)return null;for(const f of ENT[e].f){if(f.t==='r'&&r[f.k]&&f.a!=='users'){const u=unitOf(f.a,get(f.a,r[f.k]),dep+1);if(u)return u}}return null}
 function visible(e,r){const us=allowedUnits();if(us.length){const u=unitOf(e,r);if(u&&!us.includes(u))return false}if(e==='requests'&&!wfAll())return !!MYU&&(r.requester===MYU.id||r.assignee===MYU.id);return true}
 const rows=e=>rowsAll(e).filter(r=>visible(e,r));
-const rowsD=e=>rows(e).filter(r=>!DUNIT||unitOf(e,r)===DUNIT);
+const uCtry=id=>get('units',id)?.country||'';
+const rowsD=e=>!DUNIT&&!DCTRY?rows(e):rows(e).filter(r=>{const u=unitOf(e,r);return DUNIT?u===DUNIT:uCtry(u)===DCTRY});
 
 /* ---------- Formatação ---------- */
 const OK=['Em operação'].join(' ')+' '+'Concluída Concluído Conforme Realizado Realizada Aprovado Aprovada Liberado Liberada Desativado Encerrada Encerrado Apto Atingida Operante Vigente Autorizado Executado Adequada Adequadas Homologado Realizada Assinado Aberta Tratado Presente Implementada Confirmado Ativo No prazo Em dia'.split(' ');
@@ -473,11 +495,14 @@ function slaHours(type,pri){const r=rowsAll('slarules').find(x=>x.type===type&&x
 const effect=x=>x?(x.reason==='Devolução'?-1:1)*(+x.qty||0):0;
 const INCOMPAT=[['Inflamável','Oxidante'],['Ácido corrosivo','Base corrosiva'],['Inflamável','Explosivo'],['Oxidante','Explosivo']];
 function chemAlerts(){const out=[];rows('storages').forEach(s=>{const ps=rows('chemicals').filter(c=>c.storage===s.id);INCOMPAT.forEach(([a,b])=>{const A=ps.filter(p=>p.hazard===a),B=ps.filter(p=>p.hazard===b);if(A.length&&B.length)out.push({s,msg:`${a} × ${b} no mesmo local: ${A.map(x=>x.name).join(', ')} / ${B.map(x=>x.name).join(', ')}`})});if(!s.ventilated&&ps.some(p=>['Inflamável','Gás sob pressão','Tóxico'].includes(p.hazard)))out.push({s,msg:'Local sem ventilação armazenando inflamável, gás sob pressão ou tóxico'});if(!s.containment&&ps.some(p=>['Ácido corrosivo','Base corrosiva','Perigoso ao ambiente','Inflamável'].includes(p.hazard)&&p.uom!=='un'))out.push({s,msg:'Líquidos perigosos sem bacia de contenção'})});return out}
-function certs(){const out=[];rows('enrollments').forEach(en=>{if(en.presence!=='Presente'||!en.approved)return;const s=get('tsessions',en.session),c=s&&get('courses',s.course);if(!s||!c)return;out.push({emp:en.employee,course:c.id,date:s.date,valid:c.validityMonths?addMonths(s.date,+c.validityMonths):null,en})});return out}
-function bestCert(cs,emp,course){let b=null;cs.forEach(x=>{if(x.emp===emp&&x.course===course&&(!b||(x.valid||'9999')>(b.valid||'9999')))b=x});return b}
+let CERTC=null;function certs(){const k=[D.enrollments,D.tsessions,D.courses];if(CERTC&&CERTC.k.every((a,i)=>a===k[i]))return CERTC.v;const v=certs0();CERTC={k,v,by:null};return v}
+function certsBy(){const cs=certs();if(!CERTC.by){const m=new Map();cs.forEach(c=>{let a=m.get(c.emp);if(!a)m.set(c.emp,a=[]);a.push(c)});CERTC.by=m}return CERTC.by}
+function certs0(){const out=[];rows('enrollments').forEach(en=>{if(en.presence!=='Presente'||!en.approved)return;const s=get('tsessions',en.session),c=s&&get('courses',s.course);if(!s||!c)return;out.push({emp:en.employee,course:c.id,date:s.date,valid:c.validityMonths?addMonths(s.date,+c.validityMonths):null,en})});return out}
+const CERTIX=new WeakMap();
+function bestCert(cs,emp,course){let m=CERTIX.get(cs);if(!m){m=new Map();cs.forEach(x=>{const k=x.emp+'|'+x.course,b=m.get(k);if(!b||(x.valid||'9999')>(b.valid||'9999'))m.set(k,x)});CERTIX.set(cs,m)}return m.get(emp+'|'+course)||null}
 function tmatrix(){const cs=certs(),out=[];rowsD('employees').filter(e=>e.status!=='Desligado').forEach(emp=>{rows('courses').filter(c=>(c.jobroles||[]).includes(emp.jobrole)).forEach(c=>{const b=bestCert(cs,emp.id,c.id);const st=!b?'Pendente':b.valid&&daysTo(b.valid)<0?'Vencido':b.valid&&daysTo(b.valid)<=30?'A vencer':'Válido';out.push({emp,c,b,st})})});return out}
 const examDue=r=>r.status!=='Cancelado'&&soon(r.due)&&!rowsAll('exams').some(o=>o.employee===r.employee&&o.id!==r.id&&(o.date||'')>(r.date||''));
-function tftg(year,unit,month,upto,kind){const inc=rows('incidents').filter(r=>r.date&&+r.date.slice(0,4)===year&&(!unit||r.unit===unit)&&(!month||+r.date.slice(5,7)===month)&&(!upto||r.date.slice(5,10)<=upto));const hrs=rows('hours').filter(h=>/^\d{4}-\d{2}$/.test(h.month||'')&&+h.month.slice(0,4)===year&&(!unit||h.unit===unit)&&(!month||+h.month.slice(5,7)===month)&&(!upto||h.month.slice(5,7)<=upto.slice(0,2))&&(!kind||(h.kind||'Próprios')===kind));const caf=inc.filter(r=>r.kind==='Acidente com afastamento'),saf=inc.filter(r=>r.kind==='Acidente sem afastamento'),ac=caf.concat(saf);const hht=hrs.reduce((s,h)=>s+(+h.hht||0),0),dl=ac.reduce((s,r)=>s+(+r.daysLost||0),0),dd=ac.reduce((s,r)=>s+(+r.daysDebited||0),0);return {inc,hrs,caf,saf,ac,hht,dl,dd,tf:hht?caf.length*1e6/hht:null,tfs:hht?saf.length*1e6/hht:null,tg:hht?(dl+dd)*1e6/hht:null}}
+function tftg(year,unit,month,upto,kind){const inc=rows('incidents').filter(r=>r.date&&+r.date.slice(0,4)===year&&(unit?r.unit===unit:!DCTRY||uCtry(r.unit)===DCTRY)&&(!month||+r.date.slice(5,7)===month)&&(!upto||r.date.slice(5,10)<=upto));const hrs=rows('hours').filter(h=>/^\d{4}-\d{2}$/.test(h.month||'')&&+h.month.slice(0,4)===year&&(unit?h.unit===unit:!DCTRY||uCtry(h.unit)===DCTRY)&&(!month||+h.month.slice(5,7)===month)&&(!upto||h.month.slice(5,7)<=upto.slice(0,2))&&(!kind||(h.kind||'Próprios')===kind));const caf=inc.filter(r=>r.kind==='Acidente com afastamento'),saf=inc.filter(r=>r.kind==='Acidente sem afastamento'),ac=caf.concat(saf);const hht=hrs.reduce((s,h)=>s+(+h.hht||0),0),dl=ac.reduce((s,r)=>s+(+r.daysLost||0),0),dd=ac.reduce((s,r)=>s+(+r.daysDebited||0),0);return {inc,hrs,caf,saf,ac,hht,dl,dd,tf:hht?caf.length*1e6/hht:null,tfs:hht?saf.length*1e6/hht:null,tg:hht?(dl+dd)*1e6/hht:null}}
 function budgetSum(){const bs=rowsD('budgets').filter(b=>+b.year===DYEAR),ids=new Set(bs.map(b=>b.id)),ex=rows('expenses').filter(e=>ids.has(e.budget));const s=st=>ex.filter(e=>e.status===st).reduce((a,e)=>a+(+e.amount||0),0);const orc=bs.reduce((a,b)=>a+(+b.amount||0),0),real=s('Realizado'),com=s('Comprometido'),prev=s('Previsto');const m=DYEAR===new Date().getFullYear()?new Date().getMonth()+1:12;return {bs,ex,orc,real,com,prev,saldo:orc-real-com,fc:real/m*12+com,m}}
 const PRICE={Essencial:{base:490,seat:19},Business:{base:1290,seat:29},Enterprise:{base:2990,seat:39}},IMPL=2500;const pp=p=>PRICE[p]||PRICE.Business;
 const fee=t=>(+t.base||pp(t.plan).base)+(+t.seats||1)*(+t.extra||pp(t.plan).seat);
@@ -591,13 +616,14 @@ async function discover(){
   else render();
 }
 function openTenant(id){
-  SUBS.forEach(u=>u());SUBS=[];D={};IDX={};AUD=[];SET={};MYU=null;ASROLE=null;DROLE=null;DUNIT='';DRILL=null;TID=id;T=TEN.find(t=>t.id===id);
+  SUBS.forEach(u=>u());SUBS=[];D={};IDX={};AUD=[];SET={};MYU=null;ASROLE=null;ASUSER=null;DCTRY='';CP=null;NT.tid=null;NT.rows=[];CERTC=null;DROLE=null;DUNIT='';DRILL=null;TID=id;T=TEN.find(t=>t.id===id);
   try{localStorage.setItem('inova.tid',id)}catch{}
   const ents=Object.keys(ENT).filter(e=>e!=='tenants');LOADING=ents.length;
-  ents.forEach(e=>{let first=true;SUBS.push(DB.collection(`t/${id}/${e}`).limit(1000).onSnapshot(s=>{D[e]=s.docs.map(d=>({...d.data(),id:d.id}));IDX[e]=new Map(D[e].map(r=>[r.id,r]));if(e==='users')MYU=D.users.find(u=>u.uid&&u.uid===ME.id)||null;if(first){first=false;LOADING--}sched()},err=>{if(first){first=false;LOADING--}console.warn(e,err)}))});
+  ents.forEach(e=>{let first=true;SUBS.push(DB.collection(`t/${id}/${e}`).onSnapshot(s=>{D[e]=s.docs.map(d=>({...d.data(),id:d.id}));IDX[e]=new Map(D[e].map(r=>[r.id,r]));if(e==='users'){if(ASUSER)ASUSER={...(D.users.find(u=>u.id===ASUSER.id)||ASUSER),active:true};MYU=ASUSER||D.users.find(u=>u.uid&&u.uid===ME.id)||null}if(first){first=false;LOADING--}sched()},err=>{if(first){first=false;LOADING--}console.warn(e,err)}))});
   SUBS.push(DB.doc(`t/${id}/settings/main`).onSnapshot(s=>{SET=s.data()||{};applyBrand();sched()},()=>{}));
   SUBS.push(DB.collection(`t/${id}/audit`).orderBy('at','desc').limit(300).onSnapshot(s=>{AUD=s.docs.map(d=>d.data());if(location.hash==='#auditoria')sched()},()=>{}));
   logA('acesso',null,null,'Acesso ao ambiente do cliente');
+  try{window.__sb?.rpc('log_context',{t:id,info:'Abriu o ambiente '+(T?.name||'')}).then(()=>{},()=>{})}catch{}
   render();
 }
 function applyBrand(){const c=SET.color;document.documentElement.style.setProperty('--brand',/^#[0-9a-f]{6}$/i.test(c||'')?c:'var(--p)')}
@@ -608,7 +634,7 @@ const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='d
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('inova.theme',t)}catch{}}
 try{const t=localStorage.getItem('inova.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}
 /* ---------- Navegação ---------- */
-const GROUPS=[['Estrutura e pessoas','org team trn ctr'],['Riscos e campo','risk ops ppe chem eng'],['Atividades críticas','ptw conf alt nrg load mach flam'],['Saúde ocupacional','health'],['Emergências e ocorrências','acc fire sec'],['Conformidade e qualidade','comp aud cipa docs'],['Gestão','gov wf fin']];
+const GROUPS=[['Estrutura e pessoas','ctt org team trn ctr'],['Riscos e campo','risk ops ppe chem eng'],['Atividades críticas','ptw conf alt nrg load mach flam'],['Saúde ocupacional','health'],['Emergências e ocorrências','acc fire sec'],['Conformidade, qualidade e meio ambiente','comp aud env cipa docs'],['Gestão','gov wf fin']];
 let GOPEN=null;const MCLOSED=new Set();
 function gopen(){if(GOPEN)return GOPEN;GOPEN=new Set();try{(JSON.parse(localStorage.getItem('inova.groups')||'[]')).forEach(x=>GOPEN.add(x))}catch{}return GOPEN}
 function gsave(){try{localStorage.setItem('inova.groups',JSON.stringify([...gopen()]))}catch{}}
@@ -618,6 +644,9 @@ function renderRail(){
   if(T){
     const al=alerts();
     s+=a('painel','Painel')+a('portal','Meu portal')+a('alertas','Alertas',al.reduce((x,y)=>x+y.n,0)||'');
+    if(hasCtt()&&canR('ctt'))s+=a('contratos','Gestão de contratos');
+    if(window.__sb){if(NT.tid!==TID)ntLoad();s+=a('notificacoes','Notificações',ntNew()||'')}
+    if(canW('ops'))s+=a('visita',hasCtt()?'Visita de campo':'Inspeção de campo (celular)');
     const [,curM,curS]=h.startsWith('m-')?h.split('-'):[];
     const hot=new Set(al.map(x=>W[x.k]?.mod||(x.k==='trnPending'?'trn':x.k==='chem'?'chem':'')));
     const groups=GROUPS.map(([gl,ids])=>[gl,ids.split(' ').filter(id=>MOD[id]&&canR(id))]).filter(g=>g[1].length);
@@ -639,6 +668,7 @@ function renderTop(){
   let s=`<button class="btn menu-btn" data-act="menu" aria-label="Abrir menu">☰ Menu</button>`;
   if(MYTEN.length>1||(ME.admin&&MYTEN.length))s+=`<select id="tsel" aria-label="Cliente">${MYTEN.map(t=>`<option value="${esc(t.id)}" ${t.id===TID?'selected':''}>${esc(t.name)}${t.demo?' (demonstração)':''}</option>`).join('')}</select>`;
   if(T&&ME.admin)s+=`<select id="asrole" aria-label="Visualizar como perfil"><option value="">Perfil: ${MYU?'meus perfis':'Administrador do cliente'}</option>${Object.keys(ROLES).map(k=>`<option value="${k}" ${ASROLE===k?'selected':''}>Ver como: ${esc(ROLES[k][0])}</option>`).join('')}</select>`;
+  if(T&&ME.admin&&rowsAll('users').length)s+=`<select id="asuser" aria-label="Ver como usuário"><option value="">${ASUSER?'Voltar à minha visão':'Ver como usuário…'}</option>${rowsAll('users').slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(u=>`<option value="${esc(u.id)}" ${ASUSER?.id===u.id?'selected':''}>${esc(u.name)} · ${esc((u.profiles||[]).map(p=>ROLES[p]?.[0]||p).join(', '))}</option>`).join('')}</select>`;
   s+=`<span class="sp"></span><button class="btn sm themebtn" data-act="theme" aria-label="${isDark()?'Ativar modo claro':'Ativar modo escuro'}" title="${isDark()?'Modo claro':'Modo escuro'}">${isDark()?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg> Claro':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg> Escuro'}</button><span class="mut who">${esc(ME.name||'')}${ME.admin?' · Administrador iNOVA':''}</span>${window.__inovaLogout?'<button class="btn sm" data-act="logout">Sair</button>':''}`;
   $('#top').innerHTML=s;
 }
@@ -649,7 +679,8 @@ function route(h){
   if(!T)return ME.admin?vWelcome():`<div class="empty"><h2>Seu acesso ainda não foi liberado</h2><p><button class="btn pri" data-act="areq">Solicitar acesso</button></p><p class="mut">Somente o proprietário da plataforma aprova novos acessos. Se a sua empresa já é cliente, você também pode pedir ao administrador da empresa para cadastrar você em “Usuários e acessos”.</p><p class="mut" style="display:none">Peça ao administrador do cliente para cadastrar você em “Usuários e acessos” e vincular sua conta.</p></div>`;
   if(LOADING>0)return `<div class="empty"><h2>Carregando ${esc(T.name)}</h2><p>Sincronizando registros do cliente.</p></div>`;
   if(!ME.admin&&!MYU?.active)return `<div class="empty"><h2>Acesso desativado</h2><p>Seu usuário neste cliente está inativo.</p></div>`;
-  const ban=T.status==='Suspenso'?'<div class="banner">Cliente suspenso: consulta liberada, alterações bloqueadas.</div>':T.status==='Encerrado'?`<div class="banner">Contrato encerrado em ${fD(T.endDate)}. Dados retidos em modo leitura até ${fD(T.retention)}.</div>`:T.demo?'<div class="warnbox" style="margin-bottom:14px">Ambiente de demonstração: todos os registros deste cliente são fictícios e identificados como demo.</div>':'';
+  const ban=T.status==='Suspenso'?'<div class="banner">Cliente suspenso: consulta liberada, alterações bloqueadas.</div>':T.status==='Encerrado'?`<div class="banner">Contrato encerrado em ${fD(T.endDate)}. Dados retidos em modo leitura até ${fD(T.retention)}.</div>`:T.demo?`<div class="demoban" role="note"><b>AMBIENTE DEMONSTRATIVO | DADOS FICTÍCIOS</b><span>${esc(T.name)} · empresa e pessoas fictícias, sem relação com operações reais. Assinaturas e documentos são demonstrativos e não têm validade legal.</span></div>`:'';
+  const asb=ASUSER?`<div class="note" style="margin-bottom:12px">Visualizando como <b>${esc(ASUSER.name)}</b> (${esc((ASUSER.profiles||[]).map(p=>ROLES[p]?.[0]||p).join(', '))}${(ASUSER.units||[]).length?' · '+esc(ASUSER.units.map(u=>get('units',u)?.name||u).join(', ')):' · todas as unidades'}). <a href="#" data-act="asuserclear">Voltar à minha visão</a></div>`:'';
   let body;
   if(h==='portal')body=vPortal();
   else if(h==='alertas')body=vAlerts();
@@ -659,9 +690,12 @@ function route(h){
   else if(h==='integracoes'&&canR('adm'))body=vIntegr();
   else if(h.startsWith('local-'))body=vLocal(h);
   else if(h==='ajuda')body=vHelp();
+  else if(h==='contratos')body=hasCtt()&&canR('ctt')?vCtrPanel():denied();
+  else if(h==='visita')body=canW('ops')?(hasCtt()?vVisit():vCampo()):denied();
+  else if(h==='notificacoes')body=vNotif();
   else if(h.startsWith('m-')){const [,m,sub]=h.split('-');body=MOD[m]&&canR(m)?vModule(m,sub):denied()}
   else body=vDash();
-  return ban+body;
+  return ban+asb+body;
 }
 const denied=()=>`<div class="empty"><h2>Sem permissão</h2><p>Seu perfil não tem acesso a esta área ou o módulo não está contratado.</p></div>`;
 
@@ -787,7 +821,7 @@ function vDash(){
   const units=rows('units');
   return `<div class="hd"><div><h1>Painel · ${esc(cfg.t)}</h1><p>${hot.length?esc(hot.slice(0,3).join(' · ')):'Nenhuma pendência crítica no recorte selecionado.'}</p></div>
   <div class="row">${roles.length>1?`<select id="drole" aria-label="Painel do perfil">${roles.map(r=>`<option value="${r}" ${r===dk0?'selected':''}>${esc(ROLES[r][0])}</option>`).join('')}</select>`:''}
-  <select id="dunit" aria-label="Unidade"><option value="">Todas as unidades</option>${units.map(u=>`<option value="${esc(u.id)}" ${u.id===DUNIT?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
+  ${(()=>{const cs=[...new Set(units.map(u=>u.country).filter(Boolean))].sort();return cs.length>1?`<select id="dctry" aria-label="País"><option value="">Todos os países</option>${cs.map(c=>`<option ${c===DCTRY?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''})()}<select id="dunit" aria-label="Unidade"><option value="">Todas as unidades</option>${units.filter(u=>!DCTRY||u.country===DCTRY).map(u=>`<option value="${esc(u.id)}" ${u.id===DUNIT?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
   <select id="dyear" aria-label="Ano">${[0,1,2,3].map(i=>new Date().getFullYear()-i).map(y=>`<option ${y===DYEAR?'selected':''}>${y}</option>`).join('')}</select><select id="dper" aria-label="Período de comparação" title="YTD: acumulado do ano até hoje. FY: ano completo."><option value="YTD" ${PER==='YTD'?'selected':''}>YTD (acumulado até hoje)</option><option value="FY" ${PER==='FY'?'selected':''}>FY (ano completo)</option></select></div></div>
   <p class="mut" style="font-size:13px;margin:-8px 0 12px">Comparativos: ${PER} ${DYEAR} × ${PER} ${DYEAR-1}${PER==='YTD'?' (até '+fD(DYEAR+'-'+cutoff())+')':''}.</p>
   ${rowsAll('units').length?'':`<div class="note" style="margin-bottom:14px">Comece pela estrutura: cadastre empresas, unidades, setores, funções e colaboradores em <a href="#m-org">Organização</a>. Os indicadores são calculados somente a partir de registros reais.</div>`}
@@ -798,7 +832,7 @@ const card=(t,b,a='')=>`<section class="card"><div class="row" style="justify-co
 const CH={
 accMonthly:()=>{if(!canR('acc'))return '';const m=Array.from({length:12},(_,i)=>({i,a:0,o:0}));rowsD('incidents').forEach(r=>{if(!inY(r.date))return;const k=+r.date.slice(5,7)-1;if(isAcc(r))m[k].a++;else m[k].o++});const max=Math.max(1,...m.map(x=>x.a+x.o));const tot=m.reduce((s,x)=>s+x.a,0);
   return card(`Ocorrências por mês em ${DYEAR}: ${tot} acidente${tot===1?'':'s'}`,`<div class="cols">${m.map(x=>`<button class="col" data-act="drillmonth" data-m="${x.i+1}" aria-label="${MES[x.i]}: ${x.a} acidentes, ${x.o} outras"><span class="area"><b>${x.a+x.o||''}</b><span class="stk" style="height:${(x.a+x.o)/max*100}%"><i class="o" style="flex-grow:${x.o}"></i><i class="a" style="flex-grow:${x.a}"></i></span></span><em>${MES[x.i]}</em></button>`).join('')}</div><div class="legend"><span><i class="a"></i>Acidentes (com e sem afastamento)</span><span><i class="o"></i>Trajeto, incidentes, quase acidentes e primeiros socorros</span></div>`)},
-unitTable:()=>{const us=rows('units').filter(u=>!DUNIT||u.id===DUNIT);if(!us.length)return '';const bodies=us.map(u=>{const x=tftg(DYEAR,u.id);const emp=rows('employees').filter(e=>e.unit===u.id&&e.status!=='Desligado').length;const ao=rows('actions').filter(a=>a.unit===u.id&&OPENA(a));const al=ao.filter(a=>late(a.due)).length;const q=rows('requirements').filter(r=>r.unit===u.id&&r.applicability==='Aplicável'&&r.status!=='Não avaliado');const c=q.filter(r=>r.status==='Conforme').length;return `<tr><td data-l="Unidade">${esc(u.name)}</td><td class="num" data-l="Colab.">${nf(emp)}</td><td class="num" data-l="Acidentes">${x.ac.length}</td><td class="num" data-l="TF">${x.tf==null?'—':nf(x.tf,2)}</td><td class="num" data-l="Ações abertas">${ao.length}${al?' '+badge(al+' atras.','bad'):''}</td><td class="num" data-l="Conformidade">${q.length?nf(c*100/q.length)+'%':'—'}</td></tr>`}).join('');
+unitTable:()=>{const us=rows('units').filter(u=>(!DUNIT||u.id===DUNIT)&&(!DCTRY||u.country===DCTRY));if(!us.length)return '';const bodies=us.map(u=>{const x=tftg(DYEAR,u.id);const emp=rows('employees').filter(e=>e.unit===u.id&&e.status!=='Desligado').length;const ao=rows('actions').filter(a=>a.unit===u.id&&OPENA(a));const al=ao.filter(a=>late(a.due)).length;const q=rows('requirements').filter(r=>r.unit===u.id&&r.applicability==='Aplicável'&&r.status!=='Não avaliado');const c=q.filter(r=>r.status==='Conforme').length;return `<tr><td data-l="Unidade">${esc(u.name)}</td><td class="num" data-l="Colab.">${nf(emp)}</td><td class="num" data-l="Acidentes">${x.ac.length}</td><td class="num" data-l="TF">${x.tf==null?'—':nf(x.tf,2)}</td><td class="num" data-l="Ações abertas">${ao.length}${al?' '+badge(al+' atras.','bad'):''}</td><td class="num" data-l="Conformidade">${q.length?nf(c*100/q.length)+'%':'—'}</td></tr>`}).join('');
   return card('Comparação entre unidades',`<div class="scroll"><table class="t stack"><thead><tr><th>Unidade</th><th class="num">Colab.</th><th class="num">Acidentes</th><th class="num">TF</th><th class="num">Ações abertas</th><th class="num">Conformidade</th></tr></thead><tbody>${bodies}</tbody></table></div>`)},
 budgetBars:()=>{if(!canR('fin'))return '';const b=budgetSum();if(!b.bs.length)return card('Orçamento '+DYEAR,'<p class="mut">Nenhuma rubrica cadastrada para o ano.</p>');const g={};b.bs.forEach(x=>{const k=x.group||'Outros';g[k]=g[k]||{o:0,r:0,c:0};g[k].o+=+x.amount||0});b.ex.forEach(e=>{const x=get('budgets',e.budget);const k=x?.group||'Outros';if(!g[k])return;if(e.status==='Realizado')g[k].r+=+e.amount||0;if(e.status==='Comprometido')g[k].c+=+e.amount||0});const max=Math.max(1,...Object.values(g).map(v=>Math.max(v.o,v.r+v.c)));
   return card(`Orçamento ${DYEAR}: ${nf(b.orc?(b.real+b.com)*100/b.orc:0)}% executado`,Object.entries(g).map(([k,v])=>`<div class="hbar"><span>${esc(k)}</span><span class="tr" style="position:relative"><i style="width:${v.r/max*100}%;background:var(--g)"></i><i style="width:${v.c/max*100}%;background:var(--yb)"></i><i style="position:absolute;left:${Math.min(99.5,v.o/max*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink)"></i></span><span class="num">${brl(v.r+v.c)}</span></div>`).join('')+`<div class="legend"><span><i style="background:var(--g)"></i>Realizado</span><span><i style="background:var(--yb)"></i>Comprometido</span><span><i style="background:var(--ink)"></i>Orçado</span></div>`,`<a class="btn sm" href="#m-fin-budget">Detalhar</a>`)},
@@ -1088,13 +1122,14 @@ const PTCLOSE=['Atividade concluída ou interrompida com segurança','Todos os t
 const GASLIM={o2:[19.5,23,'O2 (%)'],lel:[null,10,'LIE (%)'],h2s:[null,8,'H2S (ppm)'],co:[null,39,'CO (ppm)']};
 const GASREQ=new Set(['PET']),GASOPT=new Set(['PET','PTQ','PTX']);
 const PTNR={PET:'nr33',PTA:'nr35',PTE:'nr10'};
+const nrK=id=>{const m=String(id||'').match(/nr-?(\d+)$/i);return m?'nr'+m[1].padStart(2,'0'):''};
 function gasBad(g){const out=[];if(!g)return out;for(const [k,[mi,ma,l]] of Object.entries(GASLIM)){const v=parseFloat(String(g[k]??'').replace(',','.'));if(!isFinite(v)){if(k==='o2')out.push('O2 não medido');continue}if((mi!=null&&v<mi)||(ma!=null&&v>ma))out.push(`${l.split(' ')[0]} ${nf(v,1)}`)}return out}
 const ptLate=r=>r.status==='Liberada'&&!!r.to&&new Date(r.to)<new Date();
 const empName=id=>get('employees',id)?.name||'—';
 const dur=m=>m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';
 const dtPlus=h=>{const x=new Date(Date.now()+h*36e5);return ld(x)+'T'+pad(x.getHours())+':'+pad(x.getMinutes())};
 function ptNum(code){const y=new Date().getFullYear();const n=rowsAll('permits').filter(x=>(x.number||'').startsWith(code+'-'+y+'-')).length+1;return `${code}-${y}-${String(n).padStart(4,'0')}`}
-function trainOK(code,role,emp){if(!emp)return null;const cs=certs();const hasNR=nr=>cs.some(c=>c.emp===emp&&get('courses',c.course)?.nr===nr&&(!c.valid||daysTo(c.valid)>=0));
+function trainOK(code,role,emp){if(!emp)return null;const hasNR=nr=>(certsBy().get(emp)||[]).some(c=>nrK(get('courses',c.course)?.nr)===nr&&(!c.valid||daysTo(c.valid)>=0));
   if(code==='PET'&&!/resgate/i.test(role))return hasNR('nr33')?{ok:true}:{ok:false,msg:'sem NR-33 válida'};
   if(code==='PTA'&&!/Supervisor/.test(role))return hasNR('nr35')?{ok:true}:{ok:false,msg:'sem NR-35 válida'};
   if(code==='PTE'&&/Executante|desenergização/.test(role))return rowsAll('elecauth').some(x=>x.employee===emp&&x.status==='Autorizado'&&!late(x.basicValid))?{ok:true}:{ok:false,msg:'sem autorização NR-10 válida'};
@@ -1107,7 +1142,7 @@ function fitness(code,emp,date){const e=get('employees',emp);const out=[];if(!e)
   if(rowsAll('leaves').some(l=>l.employee===emp&&l.start<=d&&(!l.end||l.end>=d)))out.push('afastado na data');
   const ex=rowsAll('exams').filter(x=>x.employee===emp&&x.status==='Realizado').sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   if(!ex)out.push('sem ASO registrado');else{if(ex.due&&ex.due<d)out.push('ASO vencido');if(ex.fitness==='Inapto')out.push('pendência de saúde ocupacional (procure o SESMT)')}
-  const nr=PTNR[code];if(nr){const crs=rowsAll('courses').filter(c=>c.nr===nr&&(c.jobroles||[]).length);if(crs.length&&!crs.some(c=>(c.jobroles||[]).includes(e.jobrole)))out.push('função não habilitada para esta atividade')}
+  const nr=PTNR[code];if(nr){const crs=rowsAll('courses').filter(c=>nrK(c.nr)===nr&&(c.jobroles||[]).length);if(crs.length&&!crs.some(c=>(c.jobroles||[]).includes(e.jobrole)))out.push('função não habilitada para esta atividade')}
   const t=trainOK(code,(PTROLES[code]||[''])[0],emp);if(t&&!t.ok)out.push(t.msg);
   return out}
 const cwName=id=>get('cworkers',id)?.name||'—';
@@ -1119,7 +1154,7 @@ function cwFit(code,cw,date){const w=get('cworkers',cw);if(!w)return ['trabalhad
   if(!w.integration)out.push('sem integração de segurança');
   if(!w.asoValid||w.asoValid<d)out.push(w.asoValid?'ASO vencido':'sem ASO');
   const tr=rowsAll('ctrainings').filter(x=>x.cworker===cw&&(!x.valid||x.valid>=d));
-  const nr=PTNR[code];if(nr&&!tr.some(x=>get('courses',x.course)?.nr===nr))out.push('sem NR-'+nr.slice(2)+' válida');
+  const nr=PTNR[code];if(nr&&!tr.some(x=>nrK(get('courses',x.course)?.nr)===nr))out.push('sem NR-'+nr.slice(2)+' válida');
   const req=rowsAll('courses').filter(c=>w.jobrole&&(c.jobroles||[]).includes(w.jobrole));const miss=req.filter(c=>!tr.some(x=>x.course===c.id));if(miss.length)out.push('treinamentos da função pendentes');
   return out}
 function whoFit(code,t,date){if(t.cw)return cwFit(code,t.cw,date);if(!t.emp)return [];const f=fitness(code,t.emp,date);const tr=trainOK(code,t.role||'',t.emp);if(tr&&!tr.ok&&!f.includes(tr.msg))f.push(tr.msg);
@@ -1338,7 +1373,14 @@ function ctrPanels(r){const req=rowsAll('courses').filter(c=>r.jobrole&&(c.jobro
 function slotLeft(s){return (+s.seats||0)-rowsAll('cworkers').filter(w=>w.integrationSlot===s.id).length}
 
 /* ---------- Fluxo de aprovação genérico (inventário de riscos) ---------- */
-const FLOWX={riskinv:{
+const FLOWX={workplaces:{
+  'Aguardando aprovação':[['Aprovar local','Aprovado',()=>canApprove()||myRoles().some(r=>['eng','coord'].includes(r))],['Reprovar','Reprovado',()=>canApprove()||myRoles().some(r=>['eng','coord'].includes(r))]],
+  'Reprovado':[['Reenviar para aprovação','Aguardando aprovação',()=>true]],'Aprovado':[['Inativar local','Inativo',()=>canApprove()]],'Inativo':[['Reativar','Aprovado',()=>canApprove()]]},
+ctrdocs:{
+  'Enviado':[['Iniciar análise','Em análise',()=>true]],
+  'Em análise':[['Aprovar documento','Aprovado',()=>true],['Reprovar','Reprovado',()=>true]],
+  'Reprovado':[['Registrar reenvio','Enviado',()=>true]],'Vencido':[['Registrar novo envio','Enviado',()=>true]],'Aprovado':[['Marcar como vencido','Vencido',()=>true]]},
+riskinv:{
   'Rascunho':[['Enviar para análise','Em análise',()=>true]],
   'Em análise':[['Concluir análise e enviar para aprovação','Aguardando aprovação',()=>myRoles().some(r=>['eng','coord','gerente','admcli'].includes(r))],['Devolver ao rascunho','Rascunho',()=>true]],
   'Aguardando aprovação':[['Aprovar inventário','Aprovado',()=>canApprove()||myRoles().includes('eng')],['Reprovar','Reprovado',()=>canApprove()||myRoles().includes('eng')]],
@@ -1411,7 +1453,7 @@ const DDSLIB=[
 ['Organização e limpeza','Lugar de cada coisa, cada coisa no lugar','Quedas no mesmo nível estão entre os acidentes mais comuns: fios no chão, óleo derramado, materiais fora do lugar. Mantenha corredores e saídas de emergência livres, guarde ferramentas após o uso e limpe derramamentos na hora. Ambiente organizado facilita encontrar o que se precisa, reduz o tempo perdido e deixa os riscos mais visíveis.'],
 ['Prevenção de incêndios','Fogo se combate antes de começar','A maioria dos incêndios começa pequena: tomada sobrecarregada, gambiarra elétrica, cigarro mal apagado, material inflamável perto de calor. Não obstrua extintores, hidrantes e saídas de emergência e saiba onde ficam. Conheça o ponto de encontro e a rota de fuga da sua área. Em caso de fogo, acione o alarme e a brigada; só combata se for treinado e sem colocar sua vida em risco.'],
 ['Primeiros socorros','Socorro certo salva, improviso piora','Diante de um acidente, primeiro garanta a sua segurança e a do local, depois acione a brigada e o atendimento de emergência. Não mova a vítima se houver suspeita de lesão na coluna, a menos que haja risco imediato. Em sangramento, faça compressão com pano limpo. Conheça os brigadistas da sua área e onde ficam o kit de primeiros socorros e o desfibrilador (DEA).']];
-async function loadDDSLib(){for(const [s,t,x] of DDSLIB){const id='dds-'+s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!get('ddslib',id))await put('ddslib',{id,title:t,segment:'Geral',activity:'Todas',subject:s,text:x},null)}toast('Biblioteca de DDS carregada.')}
+async function loadDDSLib(){const have=new Set(rowsAll('ddslib').map(x=>x.subject));for(const [s,t,x] of DDSLIB){const id=TID.slice(0,8)+'-dds-'+s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!have.has(s)&&!get('ddslib',id))await put('ddslib',{id,title:t,segment:'Geral',activity:'Todas',subject:s,text:x},null)}toast('Biblioteca de DDS carregada.')}
 
 /* ---------- HHT ---------- */
 const hhtCalc=r=>{const w=+r.workers||0,h=+r.dailyHours||0,d=+r.days||0;if(!(w&&h&&d))return null;return Math.max(0,w*h*d+(+r.overtime||0)-(+r.absent||0))};
@@ -1521,14 +1563,14 @@ async function loadCourses(){let n=0;for(const [name,nr,h,v,content] of CURSOS){
 /* ---------- Catálogo NR e demonstração ---------- */
 const NRCAT=[['NR-01','Disposições Gerais e Gerenciamento de Riscos Ocupacionais'],['NR-02','Inspeção Prévia','Revogada'],['NR-03','Embargo e Interdição'],['NR-04','Serviços Especializados em Segurança e em Medicina do Trabalho (SESMT)'],['NR-05','Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA)'],['NR-06','Equipamentos de Proteção Individual (EPI)'],['NR-07','Programa de Controle Médico de Saúde Ocupacional (PCMSO)'],['NR-08','Edificações'],['NR-09','Avaliação e Controle das Exposições Ocupacionais a Agentes Físicos, Químicos e Biológicos'],['NR-10','Segurança em Instalações e Serviços em Eletricidade'],['NR-11','Transporte, Movimentação, Armazenagem e Manuseio de Materiais'],['NR-12','Segurança no Trabalho em Máquinas e Equipamentos'],['NR-13','Caldeiras, Vasos de Pressão, Tubulações e Tanques Metálicos de Armazenamento'],['NR-14','Fornos'],['NR-15','Atividades e Operações Insalubres'],['NR-16','Atividades e Operações Perigosas'],['NR-17','Ergonomia'],['NR-18','Segurança e Saúde no Trabalho na Indústria da Construção'],['NR-19','Explosivos'],['NR-20','Segurança e Saúde no Trabalho com Inflamáveis e Combustíveis'],['NR-21','Trabalhos a Céu Aberto'],['NR-22','Segurança e Saúde Ocupacional na Mineração'],['NR-23','Proteção Contra Incêndios'],['NR-24','Condições Sanitárias e de Conforto nos Locais de Trabalho'],['NR-25','Resíduos Industriais'],['NR-26','Sinalização e Identificação de Segurança'],['NR-27','Registro Profissional do Técnico de Segurança do Trabalho','Revogada'],['NR-28','Fiscalização e Penalidades'],['NR-29','Segurança e Saúde no Trabalho Portuário'],['NR-30','Segurança e Saúde no Trabalho Aquaviário'],['NR-31','Segurança e Saúde no Trabalho na Agricultura, Pecuária, Silvicultura, Exploração Florestal e Aquicultura'],['NR-32','Segurança e Saúde no Trabalho em Serviços de Saúde'],['NR-33','Segurança e Saúde nos Trabalhos em Espaços Confinados'],['NR-34','Condições e Meio Ambiente de Trabalho na Indústria da Construção, Reparação e Desmonte Naval'],['NR-35','Trabalho em Altura'],['NR-36','Segurança e Saúde no Trabalho em Empresas de Abate e Processamento de Carnes e Derivados'],['NR-37','Segurança e Saúde em Plataformas de Petróleo'],['NR-38','Segurança e Saúde no Trabalho nas Atividades de Limpeza Urbana e Manejo de Resíduos Sólidos']];
 const nrRec=([code,t,st])=>({id:'nr'+code.slice(3),code,title:t,status:st||'Vigente',notes:st?'Mantida como registro histórico.':''});
-async function loadNRs(){for(const n of NRCAT){const r=nrRec(n);if(!get('nrs',r.id))await put('nrs',r,null)}toast('Catálogo de NRs carregado.')}
+async function loadNRs(){const have=new Set(rowsAll('nrs').map(x=>x.code));for(const n of NRCAT){const r=nrRec(n);if(have.has(r.code))continue;r.id=TID.slice(0,8)+'-'+r.id;await put('nrs',r,null)}toast('Catálogo de NRs carregado.')}
 function mkRand(s){return()=>(s=s*16807%2147483647)/2147483647}
 async function makeDemo(){toast('Criando ambiente de demonstração…');
   const mk=async(name,plan,seats,seed,unitNames,big)=>{const rnd=mkRand(seed),pick=a=>a[Math.floor(rnd()*a.length)],ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));const tid=uid();const now=new Date().toISOString();
     await DB.doc('tenants/'+tid).set({id:tid,name,plan,status:'Ativo',seats,seatsInitial:Math.max(1,seats-5),base:pp(plan).base,extra:pp(plan).seat,implFee:IMPL,implPaid:true,implStage:'Concluída',start:addMonths(today(),-8),renewal:addMonths(today(),4),billing:'Em dia',demo:true,cnpj:'',createdAt:now,createdBy:ME.id});
     const Wr=[];const GEOE=new Set(['confined','heightpts','elecinst','lotopts','liftequip','machines','pressure','flaminst','hotareas']);const BASE=seed===4021?[[-22.92051,-47.07231],[-26.30452,-48.84871]]:[[-8.04756,-34.87702]];
     const P=(e,r)=>{r.id=r.id||uid();r.demo=true;if(GEOE.has(e)&&r.unit&&!r.geo){const b=BASE[Math.max(0,us.indexOf(r.unit))]||BASE[0];r.geo={lat:+(b[0]+(rnd()-.5)*.006).toFixed(6),lng:+(b[1]+(rnd()-.5)*.008).toFixed(6),acc:ri(3,9),src:'gps',at:now}}r.createdAt=now;r.updatedAt=now;r.createdBy=ME.id;Wr.push([e,r]);return r.id};const ago=n=>addDays(today(),-n),ahead=n=>addDays(today(),n);
-    NRCAT.forEach(n=>P('nrs',nrRec(n)));
+    NRCAT.forEach(n=>{const r=nrRec(n);r.id=tid.slice(0,8)+'-'+r.id;P('nrs',r)});
     const co=P('companies',{name:name.replace('[DEMO] ','')+' S.A.',grauRisco:'3',group:'Grupo '+name.split(' ').pop()});
     const us=unitNames.map(u=>P('units',{name:u,company:co,city:pick(['Campinas/SP','Joinville/SC','Betim/MG','Recife/PE'])}));
     const sec=[];us.forEach(u=>{const dp=P('departments',{name:'Produção',unit:u});['Usinagem','Montagem','Expedição'].forEach(s=>sec.push({u,id:P('sectors',{name:s,department:dp,unit:u})}))});
@@ -1540,7 +1582,7 @@ async function makeDemo(){toast('Criando ambiente de demonstração…');
     const ppe=[['Capacete de segurança','31469',300,40,30],['Luva de vaqueta','12345',8,20,18],['Óculos de proteção','23456',120,30,9],['Cinturão paraquedista','34567',6,4,410],['Protetor auricular plug','45678',500,100,2]].map(([n,ca,st,mi,c],i)=>P('ppe',{name:n,ca:ca+seed%7,caValid:i===1?ahead(20):ahead(ri(200,900)),stock:st,minStock:mi,unitCost:c,manufacturer:'Fabricante demo',jobroles:i===3?[jr[1],jr[2]]:[jr[0],jr[1],jr[2]]}));
     [[0,1],[1,0],[2,4]].forEach(([e,p])=>P('deliveries',{ppe:ppe[p],employee:emps[e].id,qty:1,date:ago(ri(5,90)),reason:'Primeira entrega',signed:e!==2}));
     const rk=[['Ruído contínuo de prensas','Físico',4,3,0],['Trabalho em altura na manutenção de telhado','Acidente',3,5,2],['Choque elétrico em painéis','Acidente',3,5,2],['Fumos metálicos de solda','Químico',4,4,1],['Levantamento manual de cargas','Ergonômico',4,2,0],['Pressão por metas e jornada estendida','Psicossocial',2,3,0]].map(([h,t,p,s,j],i)=>P('risks',{hazard:h,riskType:t,unit:us[i%us.length],sector:sec[i%sec.length].id,jobrole:jr[j],prob:p,sev:s,exposure:'Habitual e permanente',controls:'Controles administrativos e EPI',ppe:i===1?[ppe[3]]:[ppe[0]],nextReview:i===0?ahead(12):ahead(ri(60,300)),status:i===4?'Em tratamento':'Ativo'}));
-    const nr=id=>'nr'+id;
+    const nr=id=>tid.slice(0,8)+'-nr'+id;
     const crs=[['NR-35 Trabalho em altura',nr('35'),8,24,[jr[1],jr[2]]],['NR-10 Básico',nr('10'),40,24,[jr[2]]],['Integração e uso de EPI (NR-06)',nr('06'),4,12,[jr[0],jr[1],jr[2],jr[3]]]].map(([n,r,h,v,j])=>P('courses',{name:n,nr:r,hours:h,validityMonths:v,jobroles:j,provider:'Interno',cost:120}));
     const ses=[P('tsessions',{course:crs[2],date:ago(330),instructor:'Téc. Rafael Dias',unit:us[0],seats:20,status:'Realizada'}),P('tsessions',{course:crs[0],date:ago(120),instructor:'Eng. Paulo Andrade',unit:us[0],seats:12,status:'Realizada'}),P('tsessions',{course:crs[1],date:ahead(15),instructor:'Instrutor externo',unit:us[0],seats:15,status:'Programada'})];
     emps.slice(0,8).forEach((e,i)=>P('enrollments',{session:ses[0],employee:e.id,presence:i===5?'Ausente':'Presente',approved:i!==5,grade:i===5?null:ri(7,10)}));
@@ -1588,7 +1630,7 @@ async function makeDemo(){toast('Criando ambiente de demonstração…');
     for(let k=0;k<24;k++){const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-k);us.forEach(u=>P('hours',{unit:u,month:x.getFullYear()+'-'+pad(x.getMonth()+1),hht:ri(26000,38000),source:'Folha de pagamento'}))}
     [['Instalar proteção fixa na esteira 3','Desvio',ago(-10),'Aberta','Alta'],['Revisar instrução de rebarbação','Acidente/incidente',ago(5),'Em andamento','Alta'],['Adequar painel elétrico QGBT-2','Compliance',ago(30),'Aberta','Crítica'],['Implantar rodízio na montagem','Risco/PGR',ahead(40),'Aberta','Média'],['Sinalizar rota de fuga do galpão 1','Inspeção',ago(60),'Concluída','Média'],['Campanha de uso de protetor auricular','CIPA',ahead(20),'Em andamento','Baixa']].forEach(([t,o,d,s,p],i)=>P('actions',{title:t,origin:o,kind:'Corretiva',unit:us[i%us.length],owner:emps[(i+3)%emps.length].id,due:d,status:s,priority:p,evidence:s==='Concluída'?'Fotos da sinalização instalada':'',srcEnt:o==='Inspeção'?'inspections':'',srcId:o==='Inspeção'?insp[0]:''}));
     const reqs=[['nr06','Entrega e controle de EPI com ficha assinada'],['nr10','Prontuário das instalações elétricas'],['nr12','Proteções fixas em transmissões de força'],['nr23','Extintores dimensionados e sinalizados'],['nr35','Análise de risco antes de trabalho em altura'],['nr17','Análise ergonômica preliminar']];
-    us.forEach((u,ui)=>reqs.forEach(([n,it],i)=>P('requirements',{nr:n,item:it,unit:u,applicability:'Aplicável',status:['Conforme','Conforme','Não conforme','Conforme','Parcial','Conforme'][(i+ui)%6],owner:emps[3].id,due:(i+ui)%6===2?ago(15):ahead(60)})));
+    us.forEach((u,ui)=>reqs.forEach(([n,it],i)=>P('requirements',{nr:tid.slice(0,8)+'-'+n,item:it,unit:u,applicability:'Aplicável',status:['Conforme','Conforme','Não conforme','Conforme','Parcial','Conforme'][(i+ui)%6],owner:emps[3].id,due:(i+ui)%6===2?ago(15):ahead(60)})));
     P('library',{title:'NHO 01 Avaliação da exposição ocupacional ao ruído',kind:'NHO Fundacentro (referência técnica)',reference:'Fundacentro',valid:'Vigente'});
     const au=P('audits',{title:'Auditoria interna de SST',kind:'Interna',unit:us[0],auditor:'Equipe corporativa',date:ago(20),status:'Concluída',score:82});P('ncs',{title:'Fichas de EPI sem assinatura',audit:au,unit:us[0],criticality:'Média',status:'Em tratamento',date:ago(20)});
     const cc=P('costcenters',{code:'SST-01',name:'Segurança do Trabalho',unit:us[0]});
@@ -1673,6 +1715,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
   case 'arno':accessDecide(id,false);break;
   case 'ptnewloc':{syncPF();const code=ptCode(PF.kind),L=PTLINK[code];PFSTASH={P:PF,F:FORM,field:L[0],ent:L[1]};FORM=null;PF=null;openForm(L[1],null,{unit:PFSTASH.P.unit,sector:PFSTASH.P.sector||''});break}
   case 'attdel':if(FORM){FORM.att=FORM.att.filter(x=>x!==id);if(FORM.newAtt.includes(id)){FORM.newAtt=FORM.newAtt.filter(x=>x!==id);DB.doc(`t/${TID}/photos/${id}`).delete().catch(()=>{})}else FORM.rmAtt.push(id);renderAtt()}break;
+  case 'asuserclear':{ev.preventDefault();setAsUser('');break}
   case 'attopen':{const v=PH.get(id);if(v){const w=window.open();if(w){w.document.write(`<iframe src="${v}" style="border:0;width:100%;height:100%"></iframe>`)}else if(DL){DL.save({filename:'documento',data:(await (await fetch(v)).blob())}).catch(()=>{})}}break}
   case 'logout':window.__inovaLogout&&window.__inovaLogout();break;
   case 'theme':setTheme(isDark()?'light':'dark');renderTop();break;
@@ -1708,7 +1751,9 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(FORM?.portalCrit){if(t.dataset.crp){t.checked?FORM.sel.add(t.dataset.crp):FORM.sel.delete(t.dataset.crp);crFit();return}if(t.id==='cr_unit'){crPeople();crFit();return}if(t.id==='cr_kind'||t.id==='cr_from'){crFit();return}}
   if(t.id==='cmall'){VS.cm=VS.cm||{};VS.cm.all=t.checked;render();return}
   if(t.id==='tsel'){openTenant(t.value);location.hash='#painel'}
-  else if(t.id==='asrole'){ASROLE=t.value||null;DROLE=null;render()}
+  else if(t.id==='asrole'){if(ASUSER){ASUSER=null;MYU=rowsAll('users').find(u=>u.uid&&u.uid===ME.id)||null}ASROLE=t.value||null;DROLE=null;render()}
+  else if(t.id==='asuser'){setAsUser(t.value)}
+  else if(t.id==='dctry'){DCTRY=t.value;DUNIT='';render()}
   else if(t.id==='drole'){DROLE=t.value;render()}
   else if(t.id==='dunit'){DUNIT=t.value;render()}
   else if(t.id==='dyear'||t.id==='dyear2'){DYEAR=+t.value;render()}
@@ -1727,6 +1772,303 @@ $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal')closeModal()
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('#lbox').hidden){$('#lbox').hidden=true;return}if(!$('#sigm').hidden){sigEnd(null);return}if(!$('#modal').hidden)closeModal()});
 $('#lbox').addEventListener('click',()=>{$('#lbox').hidden=true});
 async function exportCSV(e){const E=ENT[e];const rs=filtered(e);const fs=E.f.filter(f=>!f.sens||canSens());const lines=[fs.map(f=>f.l)].concat(rs.map(r=>fs.map(f=>plain(f,r[f.k])))).map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'));if(!DL)return toast('Exportação indisponível nesta visualização.');try{await DL.save({filename:`inova-${e}-${today()}.csv`,data:'﻿'+lines.join('\r\n')});logA('exportação',e,null,rs.length+' registros de '+E.l)}catch{toast('Exportação não concluída.')}}
+
+/* ---------- Gestão de contratos e visita de campo ---------- */
+/* ---------- Gestão por contrato (regionais, clientes, contratos, pontos) e visita de campo ---------- */
+const CF={reg:'',seg:'',cli:'',ctr:'',per:12,resp:'',cmpA:'',cmpB:''};
+const hasCtt=()=>!!(D.contracts&&D.contracts.length);
+const CTT_ENTS='contracts units employees cworkers contractors incidents hours inspections deviations actions ncs audits exams enrollments tsessions courses riskinv requests requirements deliveries ppe dds permits'.split(' ');
+let CTX=null;
+function cttIdx(){
+  const key=TID+'|'+CTT_ENTS.map(e=>{const a=D[e];return a?(a.length+':'+(a._k||(a._k=Math.random()))):'0'}).join('|')+'|'+(ASROLE||'')+'|'+(MYU?.id||'');
+  if(CTX&&CTX.key===key)return CTX;
+  const by=new Map();const B=id=>{let x=by.get(id);if(!x){x={emp:0,empA:0,cw:0,cwBlk:0,cwPend:0,pts:0,inc:[],hrs:[],insp:[],dev:[],act:[],nc:[],aud:[],exam:[],req:[],trnExp:0,trnPend:0,trnOk:0,pgr:null,reqs:[],ppeCost:0,dds:[],pt:[]};by.set(id,x)}return x};
+  const C=rows('contracts');C.forEach(c=>B(c.id));
+  const cOf=r=>r&&(r.contract||(r.unit&&get('units',r.unit)?.contract))||'';
+  rows('units').forEach(u=>{if(u.contract)B(u.contract).pts++});
+  const emps=rows('employees');emps.forEach(e=>{if(!e.contract)return;const x=B(e.contract);x.emp++;if(e.status==='Ativo')x.empA++});
+  rows('cworkers').forEach(w=>{const c=cOf(w);if(!c)return;const x=B(c);x.cw++;if(w.status==='Bloqueado')x.cwBlk++;else if(w.status==='Pendente')x.cwPend++});
+  const push=(e,k)=>rows(e).forEach(r=>{const c=cOf(r);if(c)B(c)[k].push(r)});
+  push('incidents','inc');push('hours','hrs');push('inspections','insp');push('deviations','dev');push('actions','act');push('ncs','nc');push('audits','aud');push('requests','req');push('requirements','reqs');push('dds','dds');push('permits','pt');
+  rows('exams').forEach(r=>{const e=get('employees',r.employee);const c=r.contract||e?.contract;if(c)B(c).exam.push(r)});
+  rows('riskinv').forEach(r=>{const c=cOf(r);if(c){const x=B(c);if(!x.pgr||(r.version||'')>(x.pgr.version||''))x.pgr=r}});
+  const ppe=new Map(rows('ppe').map(p=>[p.id,+p.unitCost||0]));
+  rows('deliveries').forEach(d=>{const e=get('employees',d.employee);const c=d.contract||e?.contract;if(c&&daysTo(d.date)>=-365)B(c).ppeCost+=(+d.qty||0)*(d.unitCost!=null?+d.unitCost:ppe.get(d.ppe)||0)});
+  // treinamentos: melhor certificado por colaborador e curso (um passe só)
+  const ses=new Map(rows('tsessions').map(s=>[s.id,s]));const cur=new Map(rows('courses').map(c=>[c.id,c]));const best=new Map();
+  rows('enrollments').forEach(en=>{if(en.presence!=='Presente'||!en.approved)return;const s=ses.get(en.session);const c=s&&cur.get(s.course);if(!c)return;const v=c.validityMonths?addMonths(s.date,+c.validityMonths):'9999-12-31';const k=en.employee+'|'+c.id;if(!best.has(k)||v>best.get(k))best.set(k,v)});
+  const byRole=new Map();cur.forEach(c=>(c.jobroles||[]).forEach(j=>{if(!byRole.has(j))byRole.set(j,[]);byRole.get(j).push(c.id)}));
+  emps.forEach(e=>{if(!e.contract||e.status==='Desligado')return;const x=B(e.contract);(byRole.get(e.jobrole)||[]).forEach(cid=>{const v=best.get(e.id+'|'+cid);if(!v)x.trnPend++;else if(daysTo(v)<0)x.trnExp++;else x.trnOk++})});
+  CTX={key,by,best,byRole};return CTX;
+}
+function cttSel(){const t0=today();return rows('contracts').filter(c=>(!CF.reg||c.region===CF.reg)&&(!CF.seg||c.segment===CF.seg)&&(!CF.cli||c.client===CF.cli)&&(!CF.ctr||c.id===CF.ctr)&&(!CF.resp||[c.manager,c.tst,c.coordinator,c.supervisor].includes(CF.resp)))}
+const cttFrom=()=>addMonths(today(),-CF.per);
+function cttStats(cs){const I=cttIdx(),f=cttFrom(),t0=today();const s={n:cs.length,act:0,emp:0,empA:0,cw:0,cwBlk:0,cwPend:0,pts:0,teams:0,hc:0,caf:0,saf:0,qa:0,dl:0,dd:0,hht:0,insp:0,inspLate:0,inspProg:0,devOpen:0,ncOpen:0,actOpen:0,actLate:0,trnExp:0,trnPend:0,trnOk:0,examLate:0,examPend:0,reqLate:0,reqOpen:0,pgrPend:0,slaSum:0,slaN:0,ppe:0,dds:0,ddsPart:0,reqC:0,reqT:0,ptOpen:0,monthly:{}};
+  cs.forEach(c=>{const x=I.by.get(c.id);if(!x)return;if(c.status==='Ativo')s.act++;s.emp+=x.emp;s.empA+=x.empA;s.cw+=x.cw;s.cwBlk+=x.cwBlk;s.cwPend+=x.cwPend;s.pts+=x.pts;s.teams+=+c.teams||0;s.hc+=+c.headcountPlanned||0;
+    x.inc.forEach(r=>{if(!r.date||r.date<f||r.date>t0)return;const m=r.date.slice(0,7);s.monthly[m]=s.monthly[m]||{a:0,q:0,i:0};if(r.kind==='Acidente com afastamento'){s.caf++;s.dl+=+r.daysLost||0;s.dd+=+r.daysDebited||0;s.monthly[m].a++}else if(r.kind==='Acidente sem afastamento'){s.saf++;s.monthly[m].a++}else if(r.kind==='Quase acidente'){s.qa++;s.monthly[m].q++}});
+    x.hrs.forEach(h=>{if(h.month&&h.month+'-01'>=f.slice(0,7)+'-01'&&h.month<=t0.slice(0,7))s.hht+=+h.hht||0});
+    x.insp.forEach(r=>{if(r.status==='Concluída'&&r.date>=f&&r.date<=t0){s.insp++;const m=r.date.slice(0,7);s.monthly[m]=s.monthly[m]||{a:0,q:0,i:0};s.monthly[m].i++}if(r.status==='Programada'){if(r.date<t0)s.inspLate++;else s.inspProg++}});
+    s.devOpen+=x.dev.filter(r=>['Aberto','Em tratamento'].includes(r.status)).length;s.ncOpen+=x.nc.filter(r=>r.status!=='Encerrada').length;
+    x.act.forEach(a=>{if(OPENA(a)){s.actOpen++;if(late(a.due))s.actLate++}});
+    s.trnExp+=x.trnExp;s.trnPend+=x.trnPend;s.trnOk+=x.trnOk;
+    x.exam.forEach(r=>{if(r.status==='Pendente'||(r.status!=='Cancelado'&&r.status!=='Realizado'&&late(r.due)))s.examLate++;else if(r.status==='Agendado')s.examPend++});
+    x.req.forEach(r=>{if(OPENR(r)){s.reqOpen++;if(reqLate(r))s.reqLate++}if(r.status==='Concluído'&&r.closedAt&&r.due){s.reqT++;if(r.closedAt<=r.due)s.reqC++}});
+    if(!x.pgr||x.pgr.status!=='Aprovado')s.pgrPend++;
+    if(c.slaActual!=null){s.slaSum+=+c.slaActual;s.slaN++}
+    s.ppe+=x.ppeCost;x.dds.forEach(d=>{if(d.date>=f&&d.date<=t0){s.dds++;s.ddsPart+=+d.attendees||0}});
+    s.ptOpen+=x.pt.filter(p=>['Liberada','Aguardando liberação','Suspensa'].includes(p.status)).length});
+  s.tf=s.hht?s.caf*1e6/s.hht:null;s.tg=s.hht?(s.dl+s.dd)*1e6/s.hht:null;s.trnPct=s.trnOk+s.trnExp+s.trnPend?s.trnOk*100/(s.trnOk+s.trnExp+s.trnPend):null;
+  s.sla=s.slaN?s.slaSum/s.slaN:null;s.pend=s.actLate+s.ncOpen+s.trnExp+s.trnPend+s.examLate+s.cwBlk+s.inspLate+s.reqLate;return s}
+const cttName=id=>{const c=get('contracts',id);return c?c.code+' · '+(get('clients',c.client)?.name||'').replace(' (fictício)',''):'—'};
+const ckpi=(l,v,sub,tone='',go='')=>`<button class="kpi ${tone}" ${go?`data-act="go" data-go="${go}"`:'data-ct="none"'}><span>${esc(l)}</span><b>${esc(v)}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+function vCtrPanel(){
+  if(!hasCtt())return `<div class="empty"><h2>Nenhum contrato cadastrado</h2><p>Cadastre regionais, clientes e contratos em <a href="#m-ctt">Contratos e regionais</a> para habilitar a gestão por contrato.</p></div>`;
+  const regs=rows('regions'),cls=rows('clients').filter(c=>!CF.seg||c.segment===CF.seg),segs=[...new Set(rows('contracts').map(c=>c.segment).filter(Boolean))];
+  const cs=cttSel(),s=cttStats(cs),I=cttIdx();
+  const resp=[...new Set(rows('contracts').flatMap(c=>[c.manager,c.tst]).filter(Boolean))].map(id=>get('employees',id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
+  const opt=(arr,cur,lab,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option value="${esc(x.id??x)}" ${(x.id??x)===cur?'selected':''}>${esc(lab(x))}</option>`).join('');
+  const filt=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-bottom:14px">
+   <select data-cf="reg" aria-label="Regional">${opt(regs,CF.reg,r=>r.name,'Todas as regionais')}</select>
+   <select data-cf="seg" aria-label="Segmento">${opt(segs,CF.seg,x=>x,'Todos os segmentos')}</select>
+   <select data-cf="cli" aria-label="Cliente">${opt(cls.sort((a,b)=>a.name.localeCompare(b.name)),CF.cli,c=>c.name,'Todos os clientes')}</select>
+   <select data-cf="ctr" aria-label="Contrato">${opt(rows('contracts').filter(c=>(!CF.reg||c.region===CF.reg)&&(!CF.seg||c.segment===CF.seg)&&(!CF.cli||c.client===CF.cli)).sort((a,b)=>a.code.localeCompare(b.code)),CF.ctr,c=>cttName(c.id),'Todos os contratos')}</select>
+   <select data-cf="resp" aria-label="Responsável">${opt(resp,CF.resp,e=>e.name,'Todos os responsáveis')}</select>
+   <select data-cf="per" aria-label="Período">${[3,6,12,18].map(n=>`<option value="${n}" ${CF.per===n?'selected':''}>Últimos ${n} meses</option>`).join('')}</select>
+   ${CF.reg||CF.seg||CF.cli||CF.ctr||CF.resp?'<button class="btn sm" data-ct="clear">Limpar filtros</button>':''}</div>`;
+  const pct=(a,b)=>b?nf(a*100/b,1)+'%':'—';
+  const kp=`<div class="kpis">
+   ${ckpi('Contratos ativos',nf(s.act),`${nf(s.n)} no filtro · ${nf(s.pts)} pontos de atendimento`)}
+   ${ckpi('Colaboradores próprios',nf(s.emp),`${nf(s.empA)} em atividade · efetivo previsto ${nf(s.hc)}`)}
+   ${ckpi('Terceiros',nf(s.cw),`${s.cwBlk} bloqueados · ${s.cwPend} com pendência`,s.cwBlk?'bad':s.cwPend?'warn':'ok','m-ctr-cworkers')}
+   ${ckpi('Equipes operacionais',nf(s.teams),'')}
+   ${ckpi('Acidentes',nf(s.caf+s.saf),`${s.caf} com afastamento · ${s.qa} quase acidentes`,s.caf?'bad':'ok','m-acc-incidents')}
+   ${ckpi('Taxa de frequência (CAF)',s.tf==null?'—':nf(s.tf,2),s.hht?`${s.caf} CAF × 1.000.000 / ${nf(s.hht)} HHT`:'sem horas-homem',s.tf>3?'bad':s.tf>1.5?'warn':'ok','m-acc-tftg')}
+   ${ckpi('Taxa de gravidade',s.tg==null?'—':nf(s.tg,0),`${nf(s.dl)} dias perdidos + ${nf(s.dd)} debitados`,s.tg>100?'warn':'ok','m-acc-tftg')}
+   ${ckpi('Inspeções realizadas',nf(s.insp),`${s.inspLate} programadas em atraso · ${s.inspProg} a realizar`,s.inspLate?'warn':'ok','m-ops-inspections')}
+   ${ckpi('Não conformidades abertas',nf(s.ncOpen+s.devOpen),`${s.ncOpen} de auditoria · ${s.devOpen} de campo`,s.ncOpen+s.devOpen?'warn':'ok','m-aud-ncs')}
+   ${ckpi('Planos de ação vencidos',nf(s.actLate),`${s.actOpen} em aberto`,s.actLate?'bad':'ok','m-aud-actions')}
+   ${ckpi('Treinamentos obrigatórios',s.trnPct==null?'—':nf(s.trnPct,1)+'%',`${nf(s.trnExp)} vencidos · ${nf(s.trnPend)} sem registro`,s.trnPct<90?'bad':s.trnPct<97?'warn':'ok','m-trn-tmatrix')}
+   ${ckpi('Exames ocupacionais',nf(s.examLate),`vencidos ou pendentes · ${s.examPend} agendados`,s.examLate?'warn':'ok','m-health-exams')}
+   ${ckpi('PGR do contrato',nf(s.n-s.pgrPend)+' de '+nf(s.n),'aprovados (demais em elaboração ou análise)',s.pgrPend?'warn':'ok','m-risk-riskinv')}
+   ${ckpi('SLA médio dos contratos',s.sla==null?'—':nf(s.sla,1)+'%',`portal: ${pct(s.reqC,s.reqT)} das solicitações no prazo · ${s.reqLate} fora do SLA`,s.sla<97?'warn':'ok','m-wf-requests')}
+   ${ckpi('Custo de EPI (12 meses)',brl(s.ppe),s.emp?brl(s.ppe/s.emp)+' por colaborador':'','','m-ppe-deliveries')}
+   ${ckpi('DDS no período',nf(s.dds),`${nf(s.ddsPart)} participações`,'','m-ops-dds')}
+  </div>`;
+  // tendência mensal
+  const ms=Array.from({length:CF.per},(_,i)=>addMonths(today(),-(CF.per-1-i)).slice(0,7));const mx=Math.max(1,...ms.map(m=>Math.max(s.monthly[m]?.i||0,(s.monthly[m]?.a||0)*5,(s.monthly[m]?.q||0)*5)));
+  const trend=card('Tendência mensal: inspeções e acidentes',`<div class="cols">${ms.map(m=>{const v=s.monthly[m]||{a:0,q:0,i:0};return `<div class="col" title="${MES[+m.slice(5)-1]}/${m.slice(0,4)}: ${v.i} inspeções, ${v.a} acidentes, ${v.q} quase acidentes"><span class="area"><b>${v.a||''}</b><span class="stk" style="height:${v.i/mx*100}%"><i style="height:100%;background:var(--p)"></i></span></span><small>${MES[+m.slice(5)-1].slice(0,3)}</small></div>`}).join('')}</div><p class="mut" style="font-size:13px;margin:6px 0 0">Barras: inspeções concluídas. Número acima: acidentes do mês.</p>`);
+  // ranking de contratos
+  const rk=cs.map(c=>({c,s:cttStats([c])})).sort((a,b)=>b.s.pend-a.s.pend).slice(0,CF.ctr?1:15);
+  const rank=card(`Contratos com mais pendências${cs.length>15&&!CF.ctr?' (15 de '+cs.length+')':''}`,`<div class="scroll"><div class="scroll"><table class="t stack"><thead><tr><th>Contrato</th><th>Regional</th><th class="num">Colab.</th><th class="num">Ações vencidas</th><th class="num">NC abertas</th><th class="num">Trein. venc./pend.</th><th class="num">Exames</th><th class="num">Terceiros bloq.</th><th class="num">TF</th><th class="num">SLA</th><th class="num">Pendências</th></tr></thead><tbody>${rk.map(({c,s:x})=>`<tr data-ct="pick" data-id="${esc(c.id)}" style="cursor:pointer"><td data-l="Contrato"><b>${esc(cttName(c.id))}</b><div class="mut" style="font-size:12px">${esc(c.segment)} · ${esc(c.city||'')}</div></td><td data-l="Regional">${esc((get('regions',c.region)?.name||'').replace('Regional ',''))}</td><td class="num" data-l="Colab.">${nf(x.emp)}</td><td class="num" data-l="Ações vencidas">${x.actLate}</td><td class="num" data-l="NC abertas">${x.ncOpen+x.devOpen}</td><td class="num" data-l="Treinamentos">${nf(x.trnExp)} / ${nf(x.trnPend)}</td><td class="num" data-l="Exames">${x.examLate}</td><td class="num" data-l="Terceiros bloq.">${x.cwBlk}</td><td class="num" data-l="TF">${x.tf==null?'—':nf(x.tf,2)}</td><td class="num" data-l="SLA">${c.slaActual!=null?nf(c.slaActual,1)+'%':'—'}</td><td class="num" data-l="Pendências">${badge(nf(x.pend),x.pend>150?'bad':x.pend>60?'warn':'ok')}</td></tr>`).join('')}</tbody></table></div></div><p class="mut" style="font-size:13px;margin:6px 0 0">Pendências = ações vencidas + NC de auditoria abertas + treinamentos vencidos ou sem registro + exames vencidos + terceiros bloqueados + inspeções atrasadas + solicitações fora do SLA. Toque em um contrato para filtrar.</p>`);
+  const grp=(key,lab,name)=>{const g=new Map();cs.forEach(c=>{const k=c[key]||'—';if(!g.has(k))g.set(k,[]);g.get(k).push(c)});return card('Distribuição por '+lab,`<div class="scroll"><div class="scroll"><table class="t stack"><thead><tr><th>${esc(lab.charAt(0).toUpperCase()+lab.slice(1))}</th><th class="num">Contratos</th><th class="num">Pontos</th><th class="num">Colab.</th><th class="num">Acidentes</th><th class="num">TF</th><th class="num">Inspeções</th><th class="num">Trein. em dia</th><th class="num">Pendências</th></tr></thead><tbody>${[...g.entries()].map(([k,v])=>{const x=cttStats(v);return `<tr data-ct="${key==='region'?'preg':'pseg'}" data-id="${esc(k)}" style="cursor:pointer"><td data-l="${esc(lab)}"><b>${esc(name(k))}</b></td><td class="num" data-l="Contratos">${v.length}</td><td class="num" data-l="Pontos">${x.pts}</td><td class="num" data-l="Colab.">${nf(x.emp)}</td><td class="num" data-l="Acidentes">${x.caf+x.saf}</td><td class="num" data-l="TF">${x.tf==null?'—':nf(x.tf,2)}</td><td class="num" data-l="Inspeções">${nf(x.insp)}</td><td class="num" data-l="Trein. em dia">${x.trnPct==null?'—':nf(x.trnPct,1)+'%'}</td><td class="num" data-l="Pendências">${nf(x.pend)}</td></tr>`}).join('')}</tbody></table></div></div>`)};
+  const byReg=grp('region','regional',k=>(get('regions',k)?.name||k)),bySeg=grp('segment','segmento',k=>k);
+  // comparação de dois contratos
+  const all=rows('contracts').sort((a,b)=>a.code.localeCompare(b.code));const A=CF.cmpA||rk[0]?.c.id||'',Bc=CF.cmpB||rk[rk.length-1]?.c.id||'';
+  const sa=A?cttStats([get('contracts',A)].filter(Boolean)):null,sb=Bc?cttStats([get('contracts',Bc)].filter(Boolean)):null;
+  const line=(l,fa,fb,better='down')=>{const a=fa(sa),b=fb(sb);const na=typeof a==='number'?a:null,nb=typeof b==='number'?b:null;const w=na!=null&&nb!=null&&na!==nb?((better==='down')===(na<nb)?'a':'b'):'';const fmt=v=>v==null?'—':typeof v==='number'?nf(v,v%1?2:0):v;return `<tr><td data-l="Indicador">${esc(l)}</td><td class="num" data-l="A" style="${w==='a'?'font-weight:700;color:var(--g)':''}">${fmt(a)}</td><td class="num" data-l="B" style="${w==='b'?'font-weight:700;color:var(--g)':''}">${fmt(b)}</td></tr>`};
+  const cmp=card('Comparar dois contratos',`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><select data-cf="cmpA" aria-label="Contrato A">${all.map(c=>`<option value="${esc(c.id)}" ${c.id===A?'selected':''}>A: ${esc(cttName(c.id))}</option>`).join('')}</select><select data-cf="cmpB" aria-label="Contrato B">${all.map(c=>`<option value="${esc(c.id)}" ${c.id===Bc?'selected':''}>B: ${esc(cttName(c.id))}</option>`).join('')}</select></div>`+(sa&&sb?`<div class="scroll"><div class="scroll"><table class="t stack"><thead><tr><th>Indicador (últimos ${CF.per} meses)</th><th class="num">A</th><th class="num">B</th></tr></thead><tbody>
+    ${line('Colaboradores',x=>x.emp,x=>x.emp,'none')}${line('Acidentes com afastamento',x=>x.caf,x=>x.caf)}${line('Quase acidentes registrados',x=>x.qa,x=>x.qa,'up')}${line('Taxa de frequência',x=>x.tf,x=>x.tf)}${line('Taxa de gravidade',x=>x.tg,x=>x.tg)}
+    ${line('Inspeções realizadas por 100 colaboradores',x=>x.emp?x.insp*100/x.emp:null,x=>x.emp?x.insp*100/x.emp:null,'up')}${line('Não conformidades abertas',x=>x.ncOpen+x.devOpen,x=>x.ncOpen+x.devOpen)}${line('Ações vencidas',x=>x.actLate,x=>x.actLate)}
+    ${line('Treinamentos em dia (%)',x=>x.trnPct,x=>x.trnPct,'up')}${line('Exames vencidos ou pendentes',x=>x.examLate,x=>x.examLate)}${line('Terceiros bloqueados',x=>x.cwBlk,x=>x.cwBlk)}${line('SLA do contrato (%)',x=>x.sla,x=>x.sla,'up')}${line('Custo de EPI por colaborador (R$)',x=>x.emp?x.ppe/x.emp:null,x=>x.emp?x.ppe/x.emp:null,'none')}
+    </tbody></table></div></div><p class="mut" style="font-size:13px;margin:6px 0 0">Em verde, o melhor resultado de cada linha.</p>`:''));
+  const one=CF.ctr&&get('contracts',CF.ctr);
+  const det=one?card('Ficha do contrato',`<div class="grid2" style="gap:6px 18px">${[['Cliente',get('clients',one.client)?.name],['Segmento',one.segment],['Regional',get('regions',one.region)?.name],['Escopo',one.scope],['Vigência',fD(one.start)+' a '+fD(one.end)],['Situação',one.status],['Turnos',one.shifts],['Efetivo previsto / postos / equipes',nf(one.headcountPlanned)+' / '+nf(one.postsPlanned)+' / '+nf(one.teams)],['Gestor do contrato',get('employees',one.manager)?.name],['Coordenador operacional',get('employees',one.coordinator)?.name],['Supervisor',get('employees',one.supervisor)?.name],['Técnico de Segurança',get('employees',one.tst)?.name],['SLA meta / realizado',nf(one.slaTarget,1)+'% / '+nf(one.slaActual,1)+'%'],['Documentos obrigatórios',one.documents],['Obrigações de QSSMA',one.obligations]].map(([l,v])=>`<div><div class="mut" style="font-size:12px">${esc(l)}</div><div>${esc(v||'—')}</div></div>`).join('')}</div>`,`<button class="btn sm" data-act="open" data-e="contracts" data-id="${esc(one.id)}">Abrir cadastro</button>`)+card('Pontos de atendimento',`<div class="scroll"><div class="scroll"><table class="t stack"><thead><tr><th>Ponto</th><th class="num">Colab.</th><th class="num">Inspeções</th><th>Última inspeção</th></tr></thead><tbody>${rows('units').filter(u=>u.contract===one.id).map(u=>{const ins=(I.by.get(one.id)?.insp||[]).filter(r=>r.unit===u.id&&r.status==='Concluída');const last=ins.map(r=>r.date).sort().pop();return `<tr><td data-l="Ponto">${esc(u.name)}</td><td class="num" data-l="Colab.">${nf(rows('employees').filter(e=>e.unit===u.id).length)}</td><td class="num" data-l="Inspeções">${ins.length}</td><td data-l="Última">${last?fD(last):'—'}</td></tr>`}).join('')}</tbody></table></div></div>`):'';
+  return `<div class="hd"><div><h1>Gestão por contrato</h1><p>Indicadores calculados a partir dos registros de ${nf(s.n)} contrato${s.n===1?'':'s'} no filtro.</p></div><div class="row"><a class="btn pri" href="#visita">Iniciar visita de campo</a></div></div>${filt}${kp}${det}<div class="grid2">${trend}${cmp}</div>${rank}<div class="grid2">${byReg}${bySeg}</div>
+  <p class="note">Dados de saúde aparecem só como contagens administrativas (exames vencidos, pendentes e agendados). Diagnósticos e aptidão ficam restritos aos perfis de saúde.</p>`;
+}
+
+/* Visita de campo do técnico (celular): cliente > contrato > ponto > setor > checklist > NC > relatório */
+const VCHK={
+ 'Saúde':['Diluição de saneantes conforme tabela e rótulo','Segregação de panos e baldes por área (crítica, semicrítica, não crítica)','Coletores de perfurocortantes abaixo do limite','Abrigo de resíduos identificado e higienizado','Uso de luvas, avental e máscara na limpeza terminal','FDS disponíveis no DML','Sinalização de piso molhado','Carro de limpeza em bom estado e sem obstruir rotas'],
+ 'Indústria':['Bloqueio de energia antes da limpeza de máquinas','Proteções de partes móveis instaladas','Produtos químicos rotulados (GHS) e com FDS','Rotas de pedestres segregadas de empilhadeiras','PT emitida para trabalho em altura ou espaço confinado','Uso de EPI conforme a função','Extintores desobstruídos e dentro da validade','Organização e limpeza do setor (5S)'],
+ 'Aeroportos':['Credencial válida para área restrita','Colete refletivo no pátio','Rotas de fuga livres de carros de limpeza','Esteiras bloqueadas antes da limpeza','Produtos químicos rotulados no carrinho','Inspeção diária da PEMT','Protetor auricular no pátio','Comunicação por rádio com a operação'],
+ 'Shopping centers':['Saídas de emergência desobstruídas','Ancoragem certificada para fachada e claraboias','Casa de máquinas sinalizada e trancada','Produtos concentrados separados de alimentos','Escadas e plataformas em bom estado','Extintores com carga válida','Sinalização de piso molhado em horário de público','Uso de EPI conforme a função'],
+ 'Condomínios e educação':['Roçadeira com proteção e área isolada','Escadas portáteis em bom estado','Produtos de limpeza em embalagem original','Pausas registradas no turno noturno da portaria','Caixa d’água e casa de bombas trancadas','Iluminação de emergência operante','Uso de EPI conforme a função','Organização dos depósitos de material de limpeza']
+};
+let VV=null;const vvNew=()=>({cli:'',ctr:'',unit:'',sector:'',start:null,geo:null,items:[],photos:[],obs:'',done:null,saving:false});
+const RISKSEV={Baixo:'Baixa',Médio:'Média',Alto:'Alta',Crítico:'Crítica'},RISKDAYS={Baixo:30,Médio:15,Alto:7,Crítico:2};
+function vVisit(){
+  if(!hasCtt())return vCtrPanel();
+  VV=VV||vvNew();const V_=VV;
+  if(V_.done)return vVisitReport();
+  const c=V_.ctr&&get('contracts',V_.ctr),u=V_.unit&&get('units',V_.unit);
+  const myTst=MYU?.employee||'';const mine=rows('contracts').filter(x=>!myTst||x.tst===myTst||x.manager===myTst||!rows('contracts').some(y=>y.tst===myTst));
+  const cls=[...new Set(mine.map(x=>x.client))].map(id=>get('clients',id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
+  const step=(n,l,body,on)=>`<section class="card" style="margin-bottom:10px;${on?'':'opacity:.55'}"><h3 style="margin:0 0 8px">${n}. ${esc(l)}</h3>${body}</section>`;
+  let h=`<div class="hd"><div><h1>Visita de campo</h1><p>${c?esc(cttName(c.id)):'Selecione o local da visita.'}${V_.start?' · iniciada às '+esc(V_.start.slice(11,16)):''}</p></div><div class="row"><a class="btn sm" href="#contratos">Gestão por contrato</a>${V_.ctr?'<button class="btn sm" data-vv="reset">Recomeçar</button>':''}</div></div>`;
+  h+=step(1,'Cliente',`<select data-vf="cli" style="width:100%"><option value="">Selecione</option>${cls.map(x=>`<option value="${esc(x.id)}" ${x.id===V_.cli?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`,true);
+  if(V_.cli)h+=step(2,'Contrato',`<select data-vf="ctr" style="width:100%"><option value="">Selecione</option>${mine.filter(x=>x.client===V_.cli).map(x=>`<option value="${esc(x.id)}" ${x.id===V_.ctr?'selected':''}>${esc(x.code+' · '+(x.city||''))}</option>`).join('')}</select>`,true);
+  if(c)h+=step(3,'Ponto de atendimento',`<select data-vf="unit" style="width:100%"><option value="">Selecione</option>${rows('units').filter(x=>x.contract===c.id).map(x=>`<option value="${esc(x.id)}" ${x.id===V_.unit?'selected':''}>${esc(x.name.split(' · ').slice(1).join(' · ')||x.name)}</option>`).join('')}</select>`,true);
+  if(u)h+=step(4,'Setor ou posto de trabalho',`<select data-vf="sector" style="width:100%"><option value="">Selecione</option>${rows('sectors').filter(x=>x.unit===u.id).map(x=>`<option value="${esc(x.id)}" ${x.id===V_.sector?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <details style="margin-top:8px"><summary>Criar novo setor ou posto durante a visita</summary><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><input id="vv_ns" placeholder="Nome do setor ou posto" style="flex:1;min-width:180px"><input id="vv_na" placeholder="Área (opcional)" style="width:160px"><button class="btn" data-vv="newsec">Cadastrar</button></div><p class="mut" style="font-size:12px">O novo setor entra no cadastro do ponto e fica disponível para inspeções, riscos, PGR, APR e planos de ação.</p></details>`,true);
+  if(V_.sector&&!V_.start)h+=`<button class="btn pri" style="width:100%;padding:14px;margin:6px 0 14px" data-vv="start">Iniciar visita (registrar entrada)</button>`;
+  if(V_.start){
+    if(!V_.items.length)V_.items=(VCHK[c.segment]||VCHK['Indústria']).map(q=>({q,st:'',risk:'Médio',owner:c.supervisor||c.manager||'',due:addMonths(today(),0),obs:'',photos:[]}));
+    const team=rows('employees').filter(e=>e.contract===c.id&&['vtx-fun-20','vtx-fun-21','vtx-fun-23'].includes(e.jobrole)||e.id===c.manager||e.id===c.supervisor).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,120);
+    const ok=V_.items.filter(i=>i.st==='C').length,nc=V_.items.filter(i=>i.st==='NC').length,na=V_.items.filter(i=>i.st==='NA').length;
+    h+=step(5,`Checklist ${c.segment} (${ok} conformes, ${nc} não conformes, ${na} não aplicáveis)`,V_.items.map((it,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="margin-bottom:6px">${esc(it.q)}</div>
+      <div class="row" style="gap:6px">${[['C','Conforme','ok'],['NC','Não conforme','bad'],['NA','N/A','neu']].map(([k,l,t])=>`<button class="btn sm ${it.st===k?'pri':''}" data-vv="st" data-i="${i}" data-v="${k}" aria-pressed="${it.st===k}">${l}</button>`).join('')}</div>
+      ${it.st==='NC'?`<div class="grid2" style="gap:8px;margin-top:8px">
+        <label>Classificação do risco<select data-vi="risk" data-i="${i}">${Object.keys(RISKSEV).map(r=>`<option ${r===it.risk?'selected':''}>${r}</option>`).join('')}</select></label>
+        <label>Responsável<select data-vi="owner" data-i="${i}">${team.map(e=>`<option value="${esc(e.id)}" ${e.id===it.owner?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
+        <label>Prazo<input type="date" data-vi="due" data-i="${i}" value="${esc(it.due)}"></label>
+        <label>Foto da evidência<input type="file" accept="image/*" capture="environment" data-vp="${i}"></label>
+        <label style="grid-column:1/-1">Observação<textarea data-vi="obs" data-i="${i}" rows="2">${esc(it.obs)}</textarea></label>
+        ${it.photos.length?`<div class="mut" style="font-size:12px">${it.photos.length} foto(s) anexada(s)</div>`:''}</div>`:''}</div>`).join(''),true);
+    h+=step(6,'Evidências gerais e observações',`<label>Fotos do local<input type="file" accept="image/*" capture="environment" multiple data-vp="g"></label><p class="mut" style="font-size:12px">${V_.photos.length+V_.items.reduce((s,i)=>s+i.photos.length,0)} foto(s) no total. A inspeção concluída exige ao menos 3 fotos.</p><textarea data-vi="gobs" rows="3" placeholder="Observações gerais da visita" style="width:100%">${esc(V_.obs)}</textarea>`,true);
+    const pend=V_.items.filter(i=>!i.st).length;
+    h+=`<button class="btn pri" style="width:100%;padding:14px;margin:6px 0 20px" data-vv="finish" ${V_.saving?'disabled':''}>${V_.saving?'Salvando…':pend?`Responda os ${pend} itens restantes`:'Finalizar visita e gerar relatório'}</button>`;
+  }
+  return h;
+}
+function vVisitReport(){const d=VV.done;const c=get('contracts',d.ctr),u=get('units',d.unit),s=get('sectors',d.sector);
+  return `<div class="hd"><div><h1>Relatório da visita</h1><p>${esc(cttName(c?.id))}</p></div><div class="row"><button class="btn" onclick="window.print()">Imprimir ou salvar PDF</button><button class="btn pri" data-vv="reset">Nova visita</button></div></div>
+  <section class="card"><div class="grid2" style="gap:6px 18px">${[['Ponto',u?.name],['Setor',s?.name],['Técnico',get('employees',MYU?.employee)?.name||ME.name],['Entrada',fD(d.start)],['Saída',fD(d.end)],['Itens avaliados',d.items.length],['Conformes',d.items.filter(i=>i.st==='C').length],['Não conformes',d.items.filter(i=>i.st==='NC').length]].map(([l,v])=>`<div><div class="mut" style="font-size:12px">${esc(l)}</div><div>${esc(v??'—')}</div></div>`).join('')}</div></section>
+  <section class="card"><h3>Não conformidades e ações</h3>${d.items.filter(i=>i.st==='NC').map(i=>`<div class="slot"><div style="flex:1"><b>${esc(i.q)}</b><div class="mut" style="font-size:13px">Risco ${esc(i.risk)} · responsável ${esc(get('employees',i.owner)?.name||'—')} · prazo ${fD(i.due)}${i.obs?' · '+esc(i.obs):''}</div></div>${badge('Ação aberta','warn')}</div>`).join('')||'<p class="mut">Nenhuma não conformidade.</p>'}</section>
+  <p class="row" style="gap:8px"><a class="btn" href="#m-ops-inspections">Ver inspeção</a><a class="btn" href="#m-ops-deviations">Ver desvios</a><a class="btn" href="#m-aud-actions">Ver planos de ação</a></p>${d.obs?`<section class="card"><h3>Observações</h3><p>${esc(d.obs)}</p></section>`:''}`}
+async function vvPhoto(input){const k=input.dataset.vp;const files=[...input.files].filter(f=>/^image\//.test(f.type)).slice(0,4);for(const f of files){try{const data=await shrink(f,true);const pid=uid();await DB.doc(`t/${TID}/photos/${pid}`).set({id:pid,data});if(k==='g')VV.photos.push(pid);else VV.items[+k].photos.push(pid)}catch(x){toast('Não foi possível anexar a foto: '+(x.message||x))}}input.value='';render()}
+async function vvFinish(){const V_=VV;if(V_.saving)return;const pend=V_.items.filter(i=>!i.st).length;if(pend)return toast(`Faltam ${pend} itens do checklist.`);
+  const allPh=V_.photos.concat(...V_.items.map(i=>i.photos));if(allPh.length<3)return toast('Anexe ao menos 3 fotos de evidência para concluir a inspeção.');
+  const c=get('contracts',V_.ctr),u=get('units',V_.unit),s=get('sectors',V_.sector);const ncs=V_.items.filter(i=>i.st==='NC');const end=new Date();const endS=ld(end)+'T'+end.toTimeString().slice(0,5);
+  V_.saving=true;render();
+  const ok=await withSig(`Finalizar inspeção · ${c.code} · ${s?.name||''}`,async()=>{
+    const insp={id:uid(),title:'Visita de campo · '+(s?.name||u.name),kind:'Área',unit:u.id,sector:V_.sector,place:s?.name||'',inspector:MYU?.employee||c.tst,date:today(),time:V_.start.slice(11,16),status:'Concluída',checklist:V_.items.filter(i=>i.st!=='NA').length,nonconform:ncs.length,
+      findings:(ncs.length?ncs.map(i=>'NC: '+i.q+(i.obs?' ('+i.obs+')':'')).join('; '):'Sem não conformidades.')+(V_.obs?' Observações: '+V_.obs:''),photos:allPh.slice(0,12),contract:c.id,client:c.client,segment:c.segment,region:c.region,checkIn:V_.start,checkOut:endS,geo:V_.geo||undefined,
+      checklistModel:'Checklist '+c.segment,answers:V_.items.map(i=>({q:i.q,st:i.st}))};
+    const si=await put('inspections',insp,null,'Visita de campo pelo celular');
+    for(const i of ncs){const dv=await put('deviations',{id:uid(),description:i.q,details:(i.obs||i.q)+'. Registrado na visita de campo.',kind:'Condição insegura',unit:u.id,sector:V_.sector,location:s?.name||'',date:today(),reporter:insp.inspector,severity:RISKSEV[i.risk],action:'Corrigir e registrar evidência.',owner:i.owner,due:i.due,status:'Aberto',photos:i.photos,inspection:si.id,contract:c.id,segment:c.segment,region:c.region},null,'Gerado pela visita de campo');
+      await put('actions',{id:uid(),title:'Tratar: '+i.q,origin:'Inspeção',kind:'Corretiva',why:'Não conformidade em visita de campo.',where:s?.name||u.name,unit:u.id,owner:i.owner,approver:insp.inspector,due:i.due,how:i.obs||'Corrigir a condição e anexar evidência.',priority:RISKSEV[i.risk],status:'Aberta',srcEnt:'deviations',srcId:dv.id,contract:c.id,segment:c.segment,region:c.region},null,'Gerado pela visita de campo')}
+    return true});
+  V_.saving=false;if(ok){V_.done={...V_,end:endS};toast(`Visita registrada: 1 inspeção${ncs.length?`, ${ncs.length} desvio(s) e ${ncs.length} ação(ões)`:''}.`)}render()}
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.dataset.cf){const k=t.dataset.cf;CF[k]=k==='per'?+t.value:t.value;if(k==='seg'){CF.cli='';CF.ctr=''}if(k==='reg'||k==='cli')CF.ctr='';render();return}
+  if(t.dataset.vf&&VV){const k=t.dataset.vf;VV[k]=t.value;if(k==='cli'){VV.ctr='';VV.unit='';VV.sector=''}if(k==='ctr'){VV.unit='';VV.sector=''}if(k==='unit')VV.sector='';render();return}
+  if(t.dataset.vi&&VV){const k=t.dataset.vi;if(k==='gobs'){VV.obs=t.value;return}const it=VV.items[+t.dataset.i];if(it){it[k]=t.value;if(k==='risk')it.due=ld(new Date(Date.now()+RISKDAYS[t.value]*864e5))}return}
+  if(t.dataset.vp&&VV){vvPhoto(t)}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ct],[data-vv]');if(!b)return;
+  if(b.dataset.ct==='pick'){CF.ctr=b.dataset.id;render();scrollTo(0,0)}else if(b.dataset.ct==='preg'){CF.reg=b.dataset.id;CF.ctr='';render()}else if(b.dataset.ct==='pseg'){CF.seg=b.dataset.id;CF.cli='';CF.ctr='';render()}else if(b.dataset.ct==='clear'){Object.assign(CF,{reg:'',seg:'',cli:'',ctr:'',resp:''});render()}
+  const a=b.dataset.vv;if(!a||!VV)return;
+  if(a==='reset'){VV=vvNew();render()}
+  else if(a==='start'){VV.start=ld()+'T'+new Date().toTimeString().slice(0,5);if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{VV.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),at:new Date().toISOString(),src:'gps'}},()=>{},{timeout:8000});render()}
+  else if(a==='st'){const it=VV.items[+b.dataset.i];it.st=b.dataset.v;if(it.st==='NC')it.due=ld(new Date(Date.now()+RISKDAYS[it.risk]*864e5));render()}
+  else if(a==='finish')vvFinish();
+  else if(a==='newsec'){const nm=$('#vv_ns').value.trim();if(!nm)return toast('Informe o nome do setor ou posto.');const u=get('units',VV.unit);const dep=rows('departments').find(d=>d.unit===u.id);
+    const okk=await withSig('Incluir setor · '+nm+' · '+u.name,async()=>{const r=await put('sectors',{id:uid(),name:nm,unit:u.id,department:dep?.id,area:$('#vv_na').value.trim()||'Criado em visita de campo',contract:u.contract,createdInVisit:true},null,'Criado durante visita de campo');VV.sector=r.id;return true});
+    if(okk){toast('Setor cadastrado.');render()}}});
+
+
+/* ---------- Inspeção de campo pelo celular (empresas sem gestão por contrato) ---------- */
+/* Unidade > setor > local de trabalho > modelo de checklist > itens (C/NC/NA) > NC com risco, responsável, prazo e foto > relatório */
+let CP=null;const cpNew=()=>({unit:'',sector:'',wp:'',cl:'',start:null,geo:null,items:[],photos:[],obs:'',done:null,saving:false,newwp:false});
+const CPRISK={Baixo:['Baixa',30],Moderado:['Média',15],Alto:['Alta',7],Crítico:['Crítica',2]};
+function vCampo(){
+  CP=CP||cpNew();const C_=CP;if(C_.done)return vCampoReport();
+  const us=rows('units').filter(u=>!allowedUnits().length||allowedUnits().includes(u.id)).sort((a,b)=>(a.code||a.name).localeCompare(b.code||b.name));
+  const u=C_.unit&&get('units',C_.unit),s=C_.sector&&get('sectors',C_.sector),w=C_.wp&&get('workplaces',C_.wp),cl=C_.cl&&get('checklists',C_.cl);
+  const step=(n,l,body)=>`<section class="card" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${n}. ${esc(l)}</h3>${body}</section>`;
+  const opt=(arr,cur,lab)=>`<option value="">Selecione</option>`+arr.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(lab(x))}</option>`).join('');
+  let h=`<div class="hd"><div><h1>Inspeção de campo</h1><p>${u?esc(u.name)+(s?' · '+esc(s.name):'')+(w?' · '+esc(w.name):''):'Escolha onde a inspeção acontece. Funciona no celular, com foto e assinatura.'}${C_.start?' · iniciada às '+esc(C_.start.slice(11,16)):''}</p></div><div class="row">${C_.unit?'<button class="btn sm" data-cp="reset">Recomeçar</button>':''}<a class="btn sm" href="#m-ops-inspections">Inspeções registradas</a></div></div>`;
+  h+=step(1,'Unidade',`<select data-cpf="unit" style="width:100%">${opt(us,C_.unit,x=>(x.code?x.code+' · ':'')+x.name)}</select>`);
+  if(u)h+=step(2,'Setor',`<select data-cpf="sector" style="width:100%">${opt(rows('sectors').filter(x=>x.unit===u.id).sort((a,b)=>a.name.localeCompare(b.name)),C_.sector,x=>x.name+(x.area?' · '+x.area:''))}</select>`);
+  if(s){const wps=rows('workplaces').filter(x=>x.sector===s.id);
+    h+=step(3,'Local de trabalho',`<select data-cpf="wp" style="width:100%">${opt(wps,C_.wp,x=>x.name+(x.status&&x.status!=='Aprovado'?' ('+x.status.toLowerCase()+')':''))}</select>
+    <details style="margin-top:8px" ${C_.newwp?'open':''}><summary>Cadastrar novo local pelo celular</summary><div class="form" style="margin:8px 0 0">
+      <label class="w">Nome do local<input id="cp_wn" placeholder="Ex.: Plataforma do convertedor 2"></label>
+      <label>Tipo de ambiente<select id="cp_we">${ENT.workplaces.f.find(f=>f.k==='envType').a.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+      <label>Trabalhadores no local<input id="cp_wq" type="number" min="0" inputmode="numeric"></label>
+      <label class="w">Atividades realizadas<textarea id="cp_wa" rows="2"></textarea></label>
+      <div class="w"><div class="mut" style="font-size:13px;font-weight:600;margin-bottom:4px">Riscos percebidos</div><div class="multi">${ENT.workplaces.f.find(f=>f.k==='agents').a.map(x=>`<label><input type="checkbox" class="cp_wr" value="${esc(x)}">${esc(x)}</label>`).join('')}</div></div>
+      <label class="ck w"><input type="checkbox" id="cp_wv" checked>Precisa de avaliação técnica do SESMT</label>
+      <label class="w">Foto do local<input type="file" accept="image/*" capture="environment" data-cpp="wp"></label>
+      <div class="w"><button class="btn pri" data-cp="newwp">Enviar para aprovação</button><p class="mut" style="font-size:12px;margin:6px 0 0">O local entra como "Aguardando aprovação". O engenheiro ou o coordenador aprova em Organização > Locais de trabalho; enquanto isso ele já pode receber inspeções.</p></div></div></details>`)}
+  if(w){const cls=rows('checklists').filter(x=>x.active!==false);
+    h+=step(4,'Modelo de checklist',`<select data-cpf="cl" style="width:100%">${opt(cls,C_.cl,x=>x.name+(x.kind?' · '+x.kind:''))}</select>${cls.length?'':'<p class="mut">Cadastre modelos em Operações SST > Modelos de checklist.</p>'}`)}
+  if(cl&&!C_.start)h+=`<button class="btn pri" style="width:100%;padding:14px;margin:6px 0 14px" data-cp="start">Iniciar inspeção (registrar entrada e localização)</button>`;
+  if(C_.start){
+    if(!C_.items.length)C_.items=String(cl.items||'').split('\n').map(q=>q.trim()).filter(Boolean).map(q=>({q,st:'',risk:'Moderado',owner:s.manager||u.manager||'',due:addDays(today(),15),obs:'',photos:[]}));
+    const team=rows('employees').filter(e=>e.unit===u.id&&(e.sector===s.id||e.id===s.manager||e.id===u.manager||/^atl-k-/.test(e.id))&&e.status!=='Desligado').sort((a,b)=>a.name.localeCompare(b.name)).slice(0,150);
+    const ok=C_.items.filter(i=>i.st==='C').length,nc=C_.items.filter(i=>i.st==='NC').length,na=C_.items.filter(i=>i.st==='NA').length;
+    h+=step(5,`Checklist: ${cl.name} (${ok} conformes, ${nc} não conformes, ${na} não aplicáveis)`,C_.items.map((it,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="margin-bottom:6px">${i+1}. ${esc(it.q)}</div>
+      <div class="row" style="gap:6px">${[['C','Conforme'],['NC','Não conforme'],['NA','N/A']].map(([k,l])=>`<button class="btn sm ${it.st===k?'pri':''}" data-cp="st" data-i="${i}" data-v="${k}" aria-pressed="${it.st===k}">${l}</button>`).join('')}</div>
+      ${it.st==='NC'?`<div class="form" style="margin:8px 0 0">
+        <label>Nível de risco<select data-cpi="risk" data-i="${i}">${Object.keys(CPRISK).map(r=>`<option ${r===it.risk?'selected':''}>${r}</option>`).join('')}</select></label>
+        <label>Prazo para correção<input type="date" data-cpi="due" data-i="${i}" value="${esc(it.due)}"></label>
+        <label class="w">Responsável pela correção<select data-cpi="owner" data-i="${i}"><option value="">Selecione</option>${team.map(e=>`<option value="${esc(e.id)}" ${e.id===it.owner?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
+        <label class="w">Foto da não conformidade<input type="file" accept="image/*" capture="environment" data-cpp="${i}"></label>
+        <label class="w">Descrição<textarea data-cpi="obs" data-i="${i}" rows="2">${esc(it.obs)}</textarea></label>
+        ${it.photos.length?`<div class="mut w" style="font-size:12px">${it.photos.length} foto(s) anexada(s)</div>`:''}</div>`:''}</div>`).join(''));
+    const nph=C_.photos.length+C_.items.reduce((a,i)=>a+i.photos.length,0);
+    h+=step(6,'Evidências e observações',`<label>Fotos do local<input type="file" accept="image/*" capture="environment" multiple data-cpp="g"></label><p class="mut" style="font-size:12px">${nph} foto(s) no total. A inspeção concluída exige ao menos 3 fotos.</p><textarea data-cpi="gobs" rows="3" placeholder="Observações gerais" style="width:100%">${esc(C_.obs)}</textarea>`);
+    const pend=C_.items.filter(i=>!i.st).length;
+    h+=`<button class="btn pri" style="width:100%;padding:14px;margin:6px 0 20px" data-cp="finish" ${C_.saving?'disabled':''}>${C_.saving?'Salvando…':pend?`Responda os ${pend} itens restantes`:'Assinar e concluir a inspeção'}</button>`;
+  }
+  return h;
+}
+function vCampoReport(){const d=CP.done;const u=get('units',d.unit),s=get('sectors',d.sector),w=get('workplaces',d.wp);const ncs=d.items.filter(i=>i.st==='NC');
+  return `<div class="hd"><div><h1>Inspeção concluída</h1><p>${esc(u?.name)} · ${esc(s?.name)} · ${esc(w?.name)}</p></div><div class="row"><button class="btn" onclick="window.print()">Imprimir ou salvar PDF</button><button class="btn pri" data-cp="reset">Nova inspeção</button></div></div>
+  <section class="card"><div class="kvs">${[['Checklist',get('checklists',d.cl)?.name],['Inspetor',get('employees',MYU?.employee)?.name||ME.name],['Entrada',fD(d.start)],['Saída',fD(d.end)],['Itens avaliados',d.items.length],['Conformes',d.items.filter(i=>i.st==='C').length],['Não conformes',ncs.length],['Situação',ncs.length?'Aguardando correção':'Concluída']].map(([l,v])=>`<div class="kv"><span>${esc(l)}</span><b>${esc(v??'')}</b></div>`).join('')}</div></section>
+  <section class="card" style="margin-top:12px"><h3>Não conformidades geradas</h3>${ncs.map(i=>`<div class="slot"><div style="flex:1"><b>${esc(i.q)}</b><div class="mut" style="font-size:13px">Risco ${esc(i.risk)} · ${esc(get('employees',i.owner)?.name||'sem responsável')} · prazo ${fD(i.due)}${i.obs?' · '+esc(i.obs):''}</div></div>${badge('Plano de ação aberto','warn')}</div>`).join('')||'<p class="mut">Nenhuma não conformidade.</p>'}</section>
+  <p class="row" style="gap:8px;margin-top:12px"><a class="btn" href="#m-ops-inspections">Ver inspeções</a><a class="btn" href="#m-ops-deviations">Ver desvios</a><a class="btn" href="#m-aud-actions">Ver planos de ação</a></p>`}
+async function cpPhoto(input){const k=input.dataset.cpp;const files=[...input.files].filter(f=>/^image\//.test(f.type)).slice(0,4);for(const f of files){try{const data=await shrink(f,true);const pid=uid();await DB.doc(`t/${TID}/photos/${pid}`).set({id:pid,data});if(k==='g')CP.photos.push(pid);else if(k==='wp')(CP.wpPhotos=CP.wpPhotos||[]).push(pid);else CP.items[+k].photos.push(pid)}catch(x){toast('Não foi possível anexar a foto: '+(x.message||x))}}input.value='';if(k!=='wp')render();else toast('Foto anexada ao novo local.')}
+async function cpFinish(){const C_=CP;if(C_.saving)return;const pend=C_.items.filter(i=>!i.st).length;if(pend)return toast(`Faltam ${pend} itens do checklist.`);
+  const ncs=C_.items.filter(i=>i.st==='NC');if(ncs.some(i=>!i.owner))return toast('Defina o responsável de cada não conformidade.');
+  const allPh=C_.photos.concat(...C_.items.map(i=>i.photos));if(allPh.length<3)return toast('Anexe ao menos 3 fotos de evidência para concluir a inspeção.');
+  const u=get('units',C_.unit),s=get('sectors',C_.sector),w=get('workplaces',C_.wp),cl=get('checklists',C_.cl);const end=new Date();const endS=ld(end)+'T'+pad(end.getHours())+':'+pad(end.getMinutes());
+  const rk=['Baixo','Moderado','Alto','Crítico'];const top=ncs.reduce((m,i)=>Math.max(m,rk.indexOf(i.risk)),-1);
+  C_.saving=true;render();
+  const ok=await withSig(`Concluir inspeção · ${w?.name||s?.name}`,async()=>{
+    const insp={id:uid(),title:(cl?.name||'Inspeção')+' · '+(w?.name||s?.name),kind:cl?.kind||'Área',unit:u.id,sector:s.id,workplace:w?.id,checklistRef:cl?.id,place:w?.name||s?.name,inspector:MYU?.employee||'',date:today(),time:C_.start.slice(11,16),status:'Concluída',stage:ncs.length?'Aguardando correção':'Concluída',
+      checklist:C_.items.filter(i=>i.st!=='NA').length,nonconform:ncs.length,items:C_.items.map(i=>({q:i.q,a:i.st})),riskLevel:top>=0?rk[top]:undefined,owner:ncs[0]?.owner,due:ncs.length?ncs.map(i=>i.due).sort()[0]:undefined,
+      findings:(ncs.length?ncs.map(i=>'NC: '+i.q+(i.obs?' ('+i.obs+')':'')).join('; '):'Sem não conformidades.')+(C_.obs?' Observações: '+C_.obs:''),photos:allPh.slice(0,12),checkIn:C_.start,checkOut:endS,geo:C_.geo||undefined,origin:'Inspeção de campo pelo celular'};
+    const si=await put('inspections',insp,null,'Inspeção de campo pelo celular');
+    for(const i of ncs){const sev=CPRISK[i.risk][0];
+      const dv=await put('deviations',{id:uid(),description:i.q,details:(i.obs||i.q)+'. Registrado na inspeção de campo.',kind:'Condição insegura',unit:u.id,sector:s.id,location:w?.name||s.name,date:today(),reporter:insp.inspector,severity:sev,action:'Corrigir e anexar evidência.',owner:i.owner,due:i.due,status:'Aberto',photos:i.photos,inspection:si.id,srcEnt:'inspections',srcId:si.id},null,'Gerado pela inspeção de campo');
+      await put('actions',{id:uid(),title:'Corrigir: '+i.q,origin:'Inspeção',kind:'Corretiva',why:'Não conformidade na inspeção de campo ('+(w?.name||s.name)+').',where:w?.name||s.name,unit:u.id,owner:i.owner,approver:insp.inspector,due:i.due,how:i.obs||'Corrigir a condição e anexar evidência.',priority:sev,status:'Aberta',srcEnt:'deviations',srcId:dv.id},null,'Gerado pela inspeção de campo')}
+    return true});
+  C_.saving=false;if(ok){C_.done={...C_,end:endS};toast(`Inspeção registrada${ncs.length?`: ${ncs.length} não conformidade(s), com desvio e plano de ação`:''}.`)}render()}
+document.addEventListener('change',ev=>{const t=ev.target;if(!CP)return;
+  if(t.dataset.cpf){const k=t.dataset.cpf;CP[k]=t.value;if(k==='unit'){CP.sector='';CP.wp='';CP.cl=''}if(k==='sector'){CP.wp='';CP.cl=''}if(k==='wp'||k==='sector'||k==='unit'){CP.items=[];CP.start=null}if(k==='cl'){CP.items=[];CP.start=null}render();return}
+  if(t.dataset.cpi){const k=t.dataset.cpi;if(k==='gobs'){CP.obs=t.value;return}const it=CP.items[+t.dataset.i];if(it){it[k]=t.value;if(k==='risk'){it.due=addDays(today(),CPRISK[t.value][1]);render()}}return}
+  if(t.dataset.cpp)cpPhoto(t)});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cp]');if(!b||!CP)return;const a=b.dataset.cp;
+  if(a==='reset'){CP=cpNew();render()}
+  else if(a==='start'){CP.start=nowDT();if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{CP.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),at:new Date().toISOString(),src:'gps'}},()=>{},{timeout:8000});render()}
+  else if(a==='st'){const it=CP.items[+b.dataset.i];it.st=b.dataset.v;if(it.st==='NC')it.due=addDays(today(),CPRISK[it.risk][1]);render()}
+  else if(a==='finish')cpFinish();
+  else if(a==='newwp'){const nm=$('#cp_wn').value.trim();if(!nm)return toast('Informe o nome do local.');const s=get('sectors',CP.sector);CP.newwp=true;
+    const okk=await withSig('Cadastrar local de trabalho · '+nm,async()=>{const r=await put('workplaces',{id:uid(),name:nm,unit:s.unit,department:s.department,sector:s.id,envType:$('#cp_we').value,workers:+$('#cp_wq').value||undefined,activities:$('#cp_wa').value.trim(),agents:$$('.cp_wr:checked').map(x=>x.value),needsEval:$('#cp_wv').checked,origin:'Cadastro em campo',status:'Aguardando aprovação',manager:s.manager,photos:CP.wpPhotos||[],geo:CP.geo||undefined,flow:[{at:new Date().toISOString(),from:'Cadastro em campo',to:'Aguardando aprovação',by:CURSIG.name}]},null,'Cadastrado em campo pelo celular');CP.wp=r.id;CP.wpPhotos=[];return true});
+    if(okk){CP.newwp=false;toast('Local enviado para aprovação. Já pode inspecionar.');render()}}});
+
+/* ---------- Central de notificações (alertas gerados no banco; e-mail só em modo demonstração) ---------- */
+let NT={tid:null,rows:[],at:0,loading:false,f:'Nova',k:'',err:''};
+async function ntLoad(force){const sb=window.__sb,tid=TID;if(!sb||!tid||NT.loading===tid)return;if(!force&&NT.tid===tid&&Date.now()-NT.at<60000)return;NT.loading=tid;
+  try{const {data,error}=await sb.from('notifications').select('*').eq('tenant_id',tid).order('created_at',{ascending:false}).limit(2000);if(error)throw error;if(TID===tid)NT={...NT,tid,rows:data||[],at:Date.now(),err:''}}catch(x){if(TID===tid)NT={...NT,tid,rows:[],at:Date.now(),err:x.message||String(x)}}finally{if(NT.loading===tid)NT.loading=false;sched()}}
+const ntRows=()=>{const us=allowedUnits();return (NT.tid===TID?NT.rows:[]).filter(n=>!us.length||!n.unit_id||us.includes(n.unit_id))};
+const ntNew=()=>ntRows().filter(n=>n.status==='Nova').length;
+function vNotif(){if(NT.tid!==TID||Date.now()-NT.at>60000)ntLoad();const all=ntRows();
+  if(NT.err)return `<div class="hd"><div><h1>Central de notificações</h1></div></div><div class="note">A central ainda não está ativa neste ambiente (${esc(NT.err)}). Os alertas calculados continuam em <a href="#alertas">Alertas</a>.</div>`;
+  const kinds=[...new Set(all.map(n=>n.kind))].sort();const rs=all.filter(n=>(!NT.f||n.status===NT.f)&&(!NT.k||n.kind===NT.k));const PR={Alta:'bad',Média:'warn',Baixa:'neu'};
+  const cnt=s=>all.filter(n=>n.status===s).length;
+  return `<div class="hd"><div><h1>Central de notificações</h1><p>${nf(cnt('Nova'))} novas · ${nf(all.filter(n=>n.priority==='Alta'&&n.status!=='Resolvida').length)} de prioridade alta. Geradas a partir dos registros: exames, treinamentos, documentos de terceiros, PTs, inspeções, equipamentos, FDS, PGR e planos de ação.</p></div>
+  <div class="row">${wfAll()?'<button class="btn" data-nt="gen">Atualizar agora</button>':''}<a class="btn" href="#alertas">Alertas do painel</a></div></div>
+  <div class="note" style="margin-bottom:12px">E-mail em modo de demonstração: as mensagens ficam registradas aqui com o canal previsto e não são enviadas a ninguém.</div>
+  <div class="tools"><div class="seg" role="group" aria-label="Situação">${['Nova','Lida','Resolvida',''].map(s=>`<button class="${NT.f===s?'on':''}" data-nt="f" data-v="${s}">${s||'Todas'}${s?' ('+nf(cnt(s))+')':''}</button>`).join('')}</div>
+  <select data-ntk aria-label="Tipo"><option value="">Todos os tipos</option>${kinds.map(k=>`<option ${k===NT.k?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
+  ${NT.loading&&!all.length?'<div class="empty"><p>Carregando notificações…</p></div>':rs.length?`<div class="scroll"><table class="t stack"><thead><tr><th>Prioridade</th><th>Tipo</th><th>Assunto</th><th>Destinatário</th><th>Unidade</th><th>Prazo</th><th>Canal</th><th></th></tr></thead><tbody>${rs.slice(0,400).map(n=>`<tr><td data-l="Prioridade">${badge(n.priority,PR[n.priority])}</td><td data-l="Tipo">${esc(n.kind)}</td><td data-l="Assunto"><b>${esc(n.subject)}</b><div class="mut" style="font-size:13px">${esc(n.body||'')}</div></td><td data-l="Destinatário">${esc(n.recipient_label||get('employees',n.recipient_employee)?.name||'')}</td><td data-l="Unidade">${esc(get('units',n.unit_id)?.name||'')}</td><td data-l="Prazo">${fD(n.due)}</td><td data-l="Canal">${esc(n.channel||'Sistema')}</td>
+    <td data-l="">${n.entity&&n.record_id&&ENT[n.entity]&&get(n.entity,n.record_id)?`<button class="btn sm" data-nt="open" data-id="${esc(n.id)}">Abrir</button> `:''}${n.status==='Nova'?`<button class="btn sm" data-nt="read" data-id="${esc(n.id)}">Marcar como lida</button>`:''}</td></tr>`).join('')}</tbody></table></div>${rs.length>400?`<p class="mut">Mostrando 400 de ${nf(rs.length)}. Use os filtros.</p>`:''}`:'<div class="empty"><p>Nenhuma notificação neste filtro.</p></div>'}`}
+document.addEventListener('change',ev=>{const t=ev.target;if(t.matches&&t.matches('[data-ntk]')){NT.k=t.value;render()}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-nt]');if(!b)return;const a=b.dataset.nt,sb=window.__sb;
+  if(a==='f'){NT.f=b.dataset.v;render()}
+  else if(a==='gen'){busy(1);try{const {data,error}=await sb.rpc('generate_notifications',{t:TID});if(error)throw error;toast(`Notificações atualizadas (${nf(data||0)} novas).`)}catch(x){toast('Não foi possível atualizar: '+(x.message||x))}finally{busy(0)}ntLoad(true)}
+  else if(a==='read'){const n=NT.rows.find(x=>x.id===b.dataset.id);if(!n)return;const {error}=await sb.from('notifications').update({status:'Lida',read_at:new Date().toISOString()}).eq('id',n.id);if(error)return toast('Não foi possível marcar: '+error.message);n.status='Lida';render()}
+  else if(a==='open'){const n=NT.rows.find(x=>x.id===b.dataset.id);if(!n)return;if(n.status==='Nova'){sb.from('notifications').update({status:'Lida',read_at:new Date().toISOString()}).eq('id',n.id).then(()=>{},()=>{});n.status='Lida'}const m=ENT[n.entity].mod;location.hash=`#m-${m}-${n.entity}`;setTimeout(()=>openForm(n.entity,n.record_id),250)}});
+
+/* ---------- Ver como usuário demonstrativo (somente administrador da plataforma) ---------- */
+
+function setAsUser(id){const m=id?rowsAll('users').find(u=>u.id===id):null;ASUSER=m?{...m,active:true}:null;ASROLE=null;DROLE=null;DUNIT='';DCTRY='';
+  MYU=ASUSER||rowsAll('users').find(u=>u.uid&&u.uid===ME.id)||null;CP=null;
+  try{window.__sb?.rpc('log_context',{t:TID,info:ASUSER?'Ver como usuário: '+ASUSER.name+' ('+(ASUSER.profiles||[]).map(p=>ROLES[p]?.[0]||p).join(', ')+')':'Voltou à visão do administrador'}).then(()=>{},()=>{})}catch{}
+  render()}
 
 window.__inova={ENT,MODS,ROLES,W,tftg,fee,state:()=>({TID,T,D,MYU,ME})};
 boot();

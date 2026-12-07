@@ -119,20 +119,20 @@ begin
   drop table if exists atl_ag;
   create temp table atl_ag(ag text, rt text, hz text, dano text, p int, s int, ex text, ctl text, ppe int[], src text);
   insert into atl_ag values
-   ('Calor','Físico','Calor radiante de fornos, metal líquido e escória','Sobrecarga térmica, exaustão e desidratação',3,4,'Habitual e permanente','Barreiras refletivas, pausas em local climatizado, hidratação','{2,6,22,33}','Proximidade de fornos, panelas e canais de corrida'),
-   ('Ruído','Físico','Ruído contínuo de equipamentos de processo','Perda auditiva induzida por ruído (PAIR)',4,3,'Habitual e permanente','Enclausuramento de fontes, sinalização e PCA','{8,10}','Ventiladores, laminadores, britadores e compressores'),
-   ('Fumos metálicos','Químico','Fumos metálicos (óxidos de ferro e manganês) no vazamento e na solda','Doenças respiratórias e siderose',4,4,'Habitual e permanente','Exaustão localizada, captação secundária de fumos','{12,13}','Vazamento de gusa e aço, refino e soldagem'),
-   ('Poeiras minerais','Químico','Poeira mineral com sílica cristalina','Pneumoconioses e irritação respiratória',3,4,'Habitual e permanente','Aspersão de água, enclausuramento de transferências','{11,13,3}','Transferências de correias, britagem e pátios'),
+   ('Calor','Físico','Calor radiante de fornos, metal líquido e escória','Sobrecarga térmica, exaustão e desidratação',2,4,'Habitual e permanente','Barreiras refletivas, pausas em local climatizado, hidratação','{2,6,22,33}','Proximidade de fornos, panelas e canais de corrida'),
+   ('Ruído','Físico','Ruído contínuo de equipamentos de processo','Perda auditiva induzida por ruído (PAIR)',3,3,'Habitual e permanente','Enclausuramento de fontes, sinalização e PCA','{8,10}','Ventiladores, laminadores, britadores e compressores'),
+   ('Fumos metálicos','Químico','Fumos metálicos (óxidos de ferro e manganês) no vazamento e na solda','Doenças respiratórias e siderose',3,4,'Habitual e permanente','Exaustão localizada, captação secundária de fumos','{12,13}','Vazamento de gusa e aço, refino e soldagem'),
+   ('Poeiras minerais','Químico','Poeira mineral com sílica cristalina','Pneumoconioses e irritação respiratória',2,4,'Habitual e permanente','Aspersão de água, enclausuramento de transferências','{11,13,3}','Transferências de correias, britagem e pátios'),
    ('Radiação não ionizante','Físico','Radiação infravermelha de metal incandescente','Lesões oculares e queimaduras',2,3,'Intermitente','Visores com filtro e distanciamento','{6,5}','Observação de fornos e corridas'),
-   ('Agentes químicos','Químico','Vapores e névoas químicas (ácidos, alcalinos, solventes)','Queimaduras químicas e intoxicação',3,4,'Intermitente','Ventilação, contenção e procedimento de manuseio','{4,19,32,14}','Tanques de processo, dosagem e laboratório'),
-   ('Vibração','Físico','Vibração de corpo inteiro e mãos-braços','Distúrbios osteomusculares e circulatórios',3,3,'Habitual e permanente','Manutenção de assentos e amortecimento, rodízio','{23}','Equipamentos móveis e ferramentas rotativas'),
-   ('Movimentação de cargas','Acidente','Queda ou balanço de carga suspensa','Esmagamento e politraumatismo',2,5,'Intermitente','Plano de içamento, isolamento de área, rigger','{1,25}','Içamento com pontes rolantes'),
-   ('Máquinas e equipamentos','Acidente','Partes móveis e pontos de agarramento','Amputação e esmagamento',2,5,'Intermitente','Proteções fixas e intertravadas, LOTO','{20,17}','Correias, rolos e acionamentos'),
-   ('Eletricidade','Acidente','Contato com partes energizadas e arco elétrico','Choque elétrico e queimaduras',2,5,'Intermitente','Desenergização, LOTO, vestimenta antichama','{21,28,35}','Painéis, subestações e CCM'),
-   ('Trabalho em altura','Acidente','Queda de diferença de nível','Fraturas e óbito',2,5,'Intermitente','Linha de vida, guarda-corpo, PTA','{40,41}','Plataformas, telhados e estruturas'),
-   ('Trânsito industrial','Acidente','Atropelamento e colisão de veículos internos','Politraumatismo',3,5,'Habitual e permanente','Segregação de vias, limite de velocidade, sinalização','{39}','Vias internas e pátios'),
+   ('Agentes químicos','Químico','Vapores e névoas químicas (ácidos, alcalinos, solventes)','Queimaduras químicas e intoxicação',2,4,'Intermitente','Ventilação, contenção e procedimento de manuseio','{4,19,32,14}','Tanques de processo, dosagem e laboratório'),
+   ('Vibração','Físico','Vibração de corpo inteiro e mãos-braços','Distúrbios osteomusculares e circulatórios',2,3,'Habitual e permanente','Manutenção de assentos e amortecimento, rodízio','{23}','Equipamentos móveis e ferramentas rotativas'),
+   ('Movimentação de cargas','Acidente','Queda ou balanço de carga suspensa','Esmagamento e politraumatismo',1,5,'Intermitente','Plano de içamento, isolamento de área, rigger','{1,25}','Içamento com pontes rolantes'),
+   ('Máquinas e equipamentos','Acidente','Partes móveis e pontos de agarramento','Amputação e esmagamento',1,5,'Intermitente','Proteções fixas e intertravadas, LOTO','{20,17}','Correias, rolos e acionamentos'),
+   ('Eletricidade','Acidente','Contato com partes energizadas e arco elétrico','Choque elétrico e queimaduras',1,5,'Intermitente','Desenergização, LOTO, vestimenta antichama','{21,28,35}','Painéis, subestações e CCM'),
+   ('Trabalho em altura','Acidente','Queda de diferença de nível','Fraturas e óbito',1,5,'Intermitente','Linha de vida, guarda-corpo, PTA','{40,41}','Plataformas, telhados e estruturas'),
+   ('Trânsito industrial','Acidente','Atropelamento e colisão de veículos internos','Politraumatismo',2,5,'Habitual e permanente','Segregação de vias, limite de velocidade, sinalização','{39}','Vias internas e pátios'),
    ('Riscos ergonômicos','Ergonômico','Postura prolongada e trabalho em tela','Dores osteomusculares e fadiga',3,2,'Habitual e permanente','Mobiliário ajustável, pausas e ginástica laboral','{}','Postos administrativos e salas de controle'),
-   ('Espaços confinados','Acidente','Atmosfera deficiente ou tóxica em espaço confinado','Asfixia e intoxicação',2,5,'Eventual','PET, medição contínua, vigia e resgate','{16,48}','Tanques, poços e galerias');
+   ('Espaços confinados','Acidente','Atmosfera deficiente ou tóxica em espaço confinado','Asfixia e intoxicação',1,5,'Eventual','PET, medição contínua, vigia e resgate','{16,48}','Tanques, poços e galerias');
   select app.atl_load('risks', jsonb_agg(jsonb_build_object('id','atl-rk-'||substr(x.sector,8)||'-'||lpad(x.k::text,2,'0'),'u',x.unit,'d',jsonb_build_object(
      'hazard',a.hz,'riskType',a.rt,'description',a.dano,'unit',x.unit,'sector',x.sector,'workplace',x.wp,'agent',a.ag,
      'jobrole',(select jr from atl_p p where p.sector=x.sector and p.rs=2 limit 1),'exposure',a.ex,
@@ -322,18 +322,18 @@ begin
   update public.records r0 set data=jsonb_set(r0.data,'{team}',(select coalesce(jsonb_agg(t || case when r0.data->>'status' in ('Liberada','Encerrada','Suspensa') then jsonb_build_object('sig',app.atl_sig('Integrante da equipe','Ciência da equipe',left(r0.data->>'from',10))) else '{}'::jsonb end),'[]') from jsonb_array_elements(r0.data->'team') t))
    where r0.tenant_id=vT and r0.entity='permits';
 
-  -- Inspeções: 30 do cenário + histórico de 12 meses
+  -- Inspeções: 30 do cenário + histórico de 24 meses
   drop table if exists atl_in;
   create temp table atl_in as
   select g, case when g<=18 then 'BR001' else (array['BR002','BR004','BR010','BR003'])[1+g%4] end u,
      case when g<=10 then 'Concluída' when g<=15 then 'Concluída' when g<=20 then 'Aguardando correção' when g<=25 then 'Em andamento' else 'Programada' end st,
      case when g<=10 then 'ok' when g<=15 then 'nc' when g<=20 then 'nc' when g<=25 then 'and' else 'venc' end tp,
      (array[1,2,3,4,5,6,7,8,9])[1+g%9] cl from generate_series(1,30) g;
-  insert into atl_in select 100+g, (array['BR001','BR002','BR003','BR004','BR010','BR005','BR006','BR007','BR008','BR009','AR001','MX001'])[1+g%12],'Concluída',case when g%3=0 then 'nc' else 'ok' end,1+g%9 from generate_series(1,300) g;
+  insert into atl_in select 100+g, (array['BR001','BR002','BR003','BR004','BR010','BR005','BR006','BR007','BR008','BR009','AR001','MX001'])[1+g%12],'Concluída',case when g%3=0 then 'nc' else 'ok' end,1+g%9 from generate_series(1,600) g;
   select app.atl_load('inspections', jsonb_agg(jsonb_build_object('id','atl-ip-'||i.g,'u','atl-un-'||i.u,'d',jsonb_build_object(
      'title',c.data->>'name'||' · '||w.sname,'kind',c.data->>'kind','unit','atl-un-'||i.u,'sector',w.sector,'workplace',w.id,'place',w.name,'checklistRef',c.id,
      'inspector',case when i.u='BR001' then case when i.g%2=0 then 'atl-k-tst1' else 'atl-k-tst2' end when i.u='BR002' then 'atl-k-tst5' when i.u='BR004' then 'atl-k-tst3' when i.u='BR010' then 'atl-k-tst4' when i.u='BR003' then 'atl-k-tst6' when i.u='AR001' then 'atl-k-tst7' when i.u='MX001' then 'atl-k-tst8' else coalesce(app.atl_okp(i.u,25,1),'atl-k-tst1') end,
-     'date',app.atl_d(case when i.g>100 then -((i.g-100)*365/300) when i.tp='venc' then -3-i.g%5 when i.tp='and' then 0 when i.g<=10 then -i.g when i.g<=20 then -i.g+5 else 0 end),
+     'date',app.atl_d(case when i.g>100 then -((i.g-100)*730/600) when i.tp='venc' then -3-i.g%5 when i.tp='and' then 0 when i.g<=10 then -i.g when i.g<=20 then -i.g+5 else 0 end),
      'time',lpad((7+i.g%9)::text,2,'0')||':30','status',case when i.st='Aguardando correção' then 'Concluída' else i.st end,'stage',i.st,
      'checklist',array_length(string_to_array(c.data->>'items',E'\n'),1),'nonconform',case when i.tp='nc' then 1+i.g%2 else 0 end,
      'riskLevel',case when i.tp='nc' then case when i.g%4=0 then 'Alto' else 'Moderado' end end,
@@ -423,7 +423,7 @@ begin
   tot:=tot||jsonb_build_object('dds',vn);
   select app.atl_load('dds', jsonb_agg(jsonb_build_object('id','atl-dsh-'||u.code||'-'||m||'-'||k,'u','atl-un-'||u.code,'d',jsonb_build_object('topic',(array['Uso correto de EPI','Trabalho em altura','Bloqueio de energia','Movimentação de cargas','Prevenção de incêndios','Exposição a ruído','Produtos químicos','Organização e limpeza','Riscos de atropelamento','Proteção de mãos','Ergonomia','Espaços confinados'])[1+(m+k)%12],
      'unit','atl-un-'||u.code,'date',(date_trunc('month',current_date)-make_interval(months=>m)+make_interval(days=>k*6))::date::text,'attendees',8+(m*k)%10,'leader',(select id from atl_p where unit='atl-un-'||u.code and jr='atl-jr-25' limit 1))))) into vn
-  from (select split_part(id,'-',3) code from public.records where tenant_id=vT and entity='units') u cross join generate_series(2,11) m cross join generate_series(1,4) k;
+  from (select split_part(id,'-',3) code from public.records where tenant_id=vT and entity='units') u cross join generate_series(2,23) m cross join generate_series(1,4) k;
   return tot;
 end $$;
 revoke all on function app.atl_seed_c() from public, anon, authenticated;
