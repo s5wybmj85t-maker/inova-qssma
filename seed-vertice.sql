@@ -613,6 +613,155 @@ insert into vx select 'vtx-mud-'||lpad(c.n::text,3,'0'),'changes','vtx-uni-'||lp
   'unit','vtx-uni-'||lpad((c.u0+1)::text,3,'0'),'date',pg_temp.d(-(pg_temp.h('mc'||c.n)%200)),'riskReviewed',c.n%4<>0,'description','Mudança avaliada pelo TST do contrato com revisão do inventário de riscos.','status',(array['Proposta','Aprovada','Implementada','Implementada'])[1+c.n%4],'contract',c.id)
 from ct c where c.n%3=0;
 
+-- ============ Complemento: ASO por colaborador, ergonomia, meio ambiente e SIPAT ============
+-- Base de referência por contrato (primeiro ponto de atendimento, regional, cliente e segmento)
+drop table if exists pg_temp.cu; create temp table cu as
+select c.id cid, c.n, c.code, c.seg, c.client cname, 'vtx-uni-'||lpad((c.u0+1)::text,3,'0') u1, u.data->>'region' reg, u.data->>'client' cli, c.tst, c.eng, c.city
+from ct c join vx u on u.id='vtx-uni-'||lpad((c.u0+1)::text,3,'0');
+drop table if exists pg_temp.sx; create temp table sx as
+select s.id, s.unit, s.data->>'name' nm, s.data->>'department' dep, u.data->>'contract' cid, u.data->>'segment' seg, u.data->>'client' cli, u.data->>'region' reg, u.data->>'manager' mgr, u.data->>'tst' tst,
+ row_number() over (order by s.id) rn
+from vx s join vx u on u.id=s.unit and u.ent='units' where s.ent='sectors';
+drop table if exists pg_temp.sc; create temp table sc as select data->>'sector' sector, count(*) n from vx where ent='employees' group by 1;
+drop table if exists pg_temp.sr; create temp table sr as
+select sector, jobrole, n from (select data->>'sector' sector, data->>'jobrole' jobrole, count(*) n, row_number() over (partition by data->>'sector' order by count(*) desc, data->>'jobrole') r
+ from vx where ent='employees' group by 1,2) z where r=1;
+
+-- 1) ASO por colaborador: último exame clínico de cada um (admissional no 1º ano, senão periódico); ~3% vencidos
+insert into vx select 'vtx-aso-'||lpad(substr(e.id,9),5,'0'),'exams',e.unit,jsonb_build_object('employee',e.id,'type',z.t,'date',z.dt,
+  'due',to_char(z.dt::date+365,'YYYY-MM-DD'),'clinic',(array['Clínica Ocupacional Horizonte (fictícia)','Medicina do Trabalho Vida Ativa (fictícia)','Ambulatório próprio Grupo Vértice'])[1+pg_temp.h('ac'||e.id)%3],
+  'status','Realizado','contract',e.data->>'contract','client',e.data->>'client','region',e.data->>'region','segment',e.data->>'segment','aso',true)
+from vx e cross join lateral (select case when (e.data->>'admission')::date > date '2026-12-07'-365 then 'Admissional' else 'Periódico' end t,
+  case when (e.data->>'admission')::date > date '2026-12-07'-365 then to_char((e.data->>'admission')::date-3,'YYYY-MM-DD')
+       when pg_temp.h('av'||e.id)%100<3 then pg_temp.d(-366-pg_temp.h('aw'||e.id)%45)
+       else pg_temp.d(-(5+pg_temp.h('aw'||e.id)%355)) end dt) z
+where e.ent='employees';
+
+-- 2) Locais de trabalho (um por setor), postos (função predominante) e avaliações ergonômicas
+insert into vx select 'vtx-loc-'||lpad(s.rn::text,4,'0'),'workplaces',s.unit,jsonb_build_object('name',s.nm,'code','LT-'||lpad(s.rn::text,4,'0'),'unit',s.unit,'department',s.dep,'sector',s.id,
+  'envType',case s.seg when 'Indústria' then 'Interno industrial' when 'Aeroportos' then (array['Externo (pátio)','Interno climatizado'])[1+s.rn%2] when 'Condomínios e educação' then (array['Externo (pátio)','Interno climatizado'])[1+s.rn%2] else 'Interno climatizado' end,
+  'agents',case s.seg when 'Saúde' then '["Agentes químicos","Riscos ergonômicos"]'::jsonb when 'Indústria' then '["Ruído","Agentes químicos","Máquinas e equipamentos","Movimentação de cargas","Riscos ergonômicos"]'::jsonb
+    when 'Aeroportos' then '["Ruído","Trânsito industrial","Riscos ergonômicos"]'::jsonb when 'Shopping centers' then '["Trabalho em altura","Agentes químicos","Riscos ergonômicos"]'::jsonb
+    when 'Condomínios e educação' then '["Trabalho em altura","Agentes químicos","Eletricidade","Riscos ergonômicos"]'::jsonb else '["Riscos ergonômicos"]'::jsonb end,
+  'activities','Limpeza, conservação e apoio operacional no setor '||s.nm,'workers',coalesce((select n from sc where sc.sector=s.id),0),
+  'manager',s.mgr,'origin','Cadastro corporativo','status','Aprovado','contract',s.cid,'client',s.cli,'region',s.reg,'segment',s.seg)
+from sx s;
+insert into vx select 'vtx-pst-'||lpad(s.rn::text,4,'0'),'workstations',s.unit,jsonb_build_object('name',coalesce(j.data->>'name','Posto administrativo')||' · '||s.nm,'code','PT-'||lpad(s.rn::text,4,'0'),'unit',s.unit,'sector',s.id,
+  'workplace','vtx-loc-'||lpad(s.rn::text,4,'0'),'jobrole',r.jobrole,'shift',(array['12x36 diurno','12x36 noturno','6x1 comercial','5x2 administrativo'])[1+s.rn%4],'status','Ativo','contract',s.cid,'client',s.cli,'region',s.reg,'segment',s.seg)
+from sx s left join sr r on r.sector=s.id left join vx j on j.id=r.jobrole;
+insert into vx select 'vtx-erg-'||lpad(s.rn::text,4,'0'),'ergo',s.unit,jsonb_build_object('title',case when z.aet then 'AET' else 'AEP' end||' · '||s.nm,'kind',case when z.aet then 'AET' else 'AEP' end,'unit',s.unit,'sector',s.id,
+  'workstation','vtx-pst-'||lpad(s.rn::text,4,'0'),'jobrole',r.jobrole,'method',case when z.aet then 'AET conforme NR-17 com RULA e OWAS' else 'AEP conforme NR-17 (checklist e entrevista)' end,
+  'evaluator',coalesce(s.tst,'vtx-emp-10047'),'date',pg_temp.d(-z.ago),'risk',z.rk,
+  'findings',case z.rk when 'Alto' then 'Flexão de tronco repetitiva e transporte manual de carrinhos e baldes acima do recomendado.' when 'Moderado' then 'Movimentos repetitivos de membros superiores e permanência em pé prolongada.' else 'Postura adequada, pausas cumpridas e mobiliário regulado.' end,
+  'recommendations',case z.rk when 'Alto' then 'Adotar carrinho com regulagem de altura, rodízio de tarefas a cada 2 h e pausas de 10 min.' when 'Moderado' then 'Revezamento de tarefas, ginástica laboral e cabos telescópicos.' else 'Manter as condições e reavaliar no prazo.' end,
+  'nextReview',pg_temp.d(-z.ago+case when z.aet then 730 else 365 end),'status',case when z.rk='Alto' and z.ago<200 then 'Plano em andamento' else 'Concluída' end,
+  'contract',s.cid,'client',s.cli,'region',s.reg,'segment',s.seg)
+from sx s left join sr r on r.sector=s.id
+cross join lateral (select y.rk, 10+pg_temp.h('ed'||s.id)%400 ago, (y.rk='Alto' and pg_temp.h('eg'||s.id)%100<45) or pg_temp.h('eg'||s.id)%100<3 aet
+  from (select case when pg_temp.h('er'||s.id)%100<12 then 'Alto' when pg_temp.h('er'||s.id)%100<50 then 'Moderado' else 'Baixo' end rk) y) z
+where pg_temp.h('es'||s.id)%100<55;
+
+insert into vx select 'vtx-chk-'||k,'checklists',null,jsonb_build_object('name',nm,'kind',kd,'norm',nr,'items',it,'active',true) from (values
+ ('01','Inspeção de área · Saúde','Área','NR-32 e NR-06','Uso de EPI na higienização de áreas críticas'||chr(10)||'Segregação correta de resíduos de saúde'||chr(10)||'Diluição de saneantes conforme FDS'||chr(10)||'Sinalização de piso molhado'||chr(10)||'Abrigo de resíduos limpo e trancado'),
+ ('02','Inspeção de área · Indústria','Área','NR-12, NR-06 e NR-26','Proteções de máquinas íntegras'||chr(10)||'Uso de protetor auricular em área ruidosa'||chr(10)||'Produtos químicos rotulados'||chr(10)||'Rotas de fuga desobstruídas'||chr(10)||'Bloqueio e etiquetagem em limpeza de equipamentos'),
+ ('03','Inspeção de área · Aeroportos','Área','NR-06 e normas aeroportuárias','Colete refletivo no pátio'||chr(10)||'Credencial válida para área restrita'||chr(10)||'Protetor auricular próximo a aeronaves'||chr(10)||'Equipamentos de pátio com checklist diário'),
+ ('04','Inspeção de área · Shopping centers','Área','NR-35, NR-06 e NR-26','Sinalização de limpeza em áreas de público'||chr(10)||'Trabalho em altura com PT e cinto'||chr(10)||'Armazenamento de saneantes'||chr(10)||'Docas e áreas técnicas organizadas'),
+ ('05','Inspeção de área · Condomínios e educação','Área','NR-35, NR-10 e NR-06','Escadas e plataformas em bom estado'||chr(10)||'Quadros elétricos fechados'||chr(10)||'Roçadeira com proteção'||chr(10)||'Produtos de piscina armazenados com segurança'),
+ ('06','Avaliação ergonômica preliminar','Ergonômica','NR-17','Altura das bancadas e carrinhos'||chr(10)||'Peso transportado manualmente'||chr(10)||'Pausas e revezamento'||chr(10)||'Postura e repetitividade'||chr(10)||'Mobiliário regulável'),
+ ('07','Inspeção ambiental do contrato','Ambiental','PNRS e licenças do cliente','Resíduos segregados por classe'||chr(10)||'MTR emitido para cada coleta'||chr(10)||'Kit de contenção de derramamento disponível'||chr(10)||'Consumo de água registrado'),
+ ('08','Abordagem comportamental','Comportamental','Programa de segurança comportamental','Atenção ao caminhar'||chr(10)||'Uso correto de EPI'||chr(10)||'Ferramenta adequada à tarefa'||chr(10)||'Comunicação de condições inseguras')
+) v(k,nm,kd,nr,it);
+
+-- 3) Meio ambiente por contrato
+insert into vx select 'vtx-asp-'||lpad(c.n::text,3,'0')||'-'||k,'envaspects',c.u1,jsonb_build_object('aspect',z.m[k][1],'impact',z.m[k][2],'unit',c.u1,'activity',z.m[k][3],
+  'condition',case when k=4 then 'Emergência' else 'Normal' end,'significance',z.m[k][4],'control',z.m[k][5],'legal',z.m[k][6],'status','Ativo','contract',c.cid,'client',c.cli,'region',c.reg,'segment',c.seg)
+from cu c cross join generate_series(1,4) k cross join lateral (select case c.seg
+  when 'Saúde' then (array[array['Geração de resíduos de serviços de saúde (grupos A e E)','Contaminação do solo e risco biológico','Higienização hospitalar','Alta','PGRSS, segregação na origem e coleta por empresa licenciada','RDC 222/2018 e CONAMA 358/2005'],
+    array['Consumo de água na limpeza','Esgotamento de recurso natural','Lavagem de áreas e utensílios','Média','Mop com pré-umedecimento e metas de consumo','Política ambiental interna'],
+    array['Uso de saneantes e desinfetantes','Contaminação de efluentes','Desinfecção de superfícies','Média','Diluição automatizada e produtos registrados','RDC 59/2010'],
+    array['Derramamento de produto químico','Contaminação do solo e da rede pluvial','Armazenamento de saneantes','Alta','Kit de contenção e treinamento de resposta','NBR 14725']])
+  when 'Indústria' then (array[array['Geração de resíduos contaminados com óleo e graxa','Contaminação do solo','Limpeza técnica industrial','Alta','Segregação, tambores identificados e destinação Classe I','PNRS (Lei 12.305/2010)'],
+    array['Geração de efluente de lavagem','Contaminação de corpos d’água','Lavagem de pisos industriais','Alta','Envio à ETE do cliente e caixa separadora','Condicionantes da LO do cliente'],
+    array['Emissão de ruído de máquinas de limpeza','Incômodo à vizinhança','Varrição mecanizada','Baixa','Manutenção preventiva e horários definidos','NBR 10151'],
+    array['Vazamento de produto químico','Contaminação do solo','Abastecimento de lavadoras','Alta','Bacia de contenção e kit de emergência','NBR 14725']])
+  when 'Aeroportos' then (array[array['Geração de resíduos de bordo e de terminal','Ocupação de aterro','Limpeza de aeronaves e terminais','Média','Coleta seletiva e reciclagem','PNRS (Lei 12.305/2010)'],
+    array['Consumo de água na limpeza','Esgotamento de recurso natural','Lavagem de pisos e sanitários','Média','Equipamentos de baixo consumo e metas','Política ambiental interna'],
+    array['Emissão de gases de equipamentos de pátio','Poluição atmosférica','Operação de rebocadores e varredeiras','Média','Manutenção e substituição por elétricos','CONAMA 418/2009'],
+    array['Derramamento de combustível ou fluido','Contaminação do pátio e da drenagem','Abastecimento de equipamentos','Alta','Kit de contenção e comunicação à operação','Plano de emergência do aeroporto']])
+  else (array[array['Geração de resíduos recicláveis','Ocupação de aterro','Coleta interna de resíduos','Média','Coleta seletiva com cooperativa e empresa licenciada','PNRS (Lei 12.305/2010)'],
+    array['Consumo de água na limpeza','Esgotamento de recurso natural','Lavagem de áreas comuns','Média','Mop pré-umedecido e reúso de água de chuva','Política ambiental interna'],
+    array['Geração de resíduos de poda e jardinagem','Ocupação de aterro','Paisagismo','Baixa','Compostagem e destinação a pátio licenciado','Legislação municipal'],
+    array['Derramamento de produto químico','Contaminação da rede pluvial','Armazenamento de saneantes','Alta','Kit de contenção e treinamento de resposta','NBR 14725']]) end m) z;
+
+insert into vx select 'vtx-lic-'||lpad(c.n::text,3,'0')||'-'||k,'envlicenses',c.u1,jsonb_build_object(
+  'title',case when c.seg='Indústria' and k=0 then 'Licença de operação do cliente (referência para o contrato)' when c.seg='Indústria' and k=1 then 'Condicionante: destinação de resíduos Classe I com MTR e CDF'
+    when c.seg='Indústria' then 'Condicionante: efluente de lavagem enviado à ETE' when c.seg='Saúde' then 'Condicionante: PGRSS atualizado e coleta licenciada' else 'Condicionante: plano de gerenciamento de resíduos do terminal' end,
+  'kind',case when k=0 then 'Licença de operação' else 'Condicionante' end,'unit',c.u1,'number',case when k=0 then 'LO '||(1000+c.n)||'/2024' end,'agency',case when k=0 then 'Órgão ambiental estadual (fictício)' end,
+  'parent',case when c.seg='Indústria' and k>0 then 'vtx-lic-'||lpad(c.n::text,3,'0')||'-0' end,
+  'requirement',case when k=0 then null else 'Apresentar evidências trimestrais ao cliente e ao órgão ambiental.' end,
+  'issued',pg_temp.d(-300-pg_temp.h('li'||c.n||k)%400),'valid',pg_temp.d(case when pg_temp.h('lv'||c.n||k)%10=0 then -(5+pg_temp.h('lx'||c.n)%40) else 20+pg_temp.h('lx'||c.n||k)%700 end),
+  'owner',pg_temp.e(c.eng),'contract',c.cid,'client',c.cli,'region',c.reg,'segment',c.seg)
+from cu c cross join generate_series(0,2) k
+where (c.seg='Indústria') or (c.seg in ('Saúde','Aeroportos') and k=1);
+update vx set data=data||jsonb_build_object('status',case when (data->>'valid')<'2026-12-07' then 'Vencida' when (data->>'valid')<'2027-02-05' then 'Em renovação' when data->>'kind'='Condicionante' then 'Atendida' else 'Vigente' end) where ent='envlicenses';
+
+insert into vx select 'vtx-res-'||lpad(c.n::text,3,'0')||'-'||lpad(m::text,2,'0')||'-'||k,'envwaste',c.u1,jsonb_build_object(
+  'description',w.ds,'class',w.cl,'unit',c.u1,'qty',round((w.base*(0.8+(pg_temp.h('rq'||c.n||m||k)%40)/100.0))::numeric,1),'uom',w.uom,'date',to_char(date '2026-12-05' - (m*30),'YYYY-MM-DD'),
+  'mtr','MTR-'||to_char(date '2026-12-05' - (m*30),'YYMM')||'-'||lpad((c.n*10+k)::text,4,'0'),'carrier',w.car,'destination',w.dest,
+  'status',case when m=0 and k=1 then 'Armazenado' when m=0 then 'Em transporte' else 'Destinado' end,'contract',c.cid,'client',c.cli,'region',c.reg,'segment',c.seg)
+from cu c cross join generate_series(0,11) m cross join generate_series(1,2) k
+cross join lateral (select * from (values
+  ('Saúde',1,'Resíduos de serviços de saúde (grupo A, infectantes)','Classe I · perigoso',900.0,'kg','vtx-ter-07','Tratamento térmico em unidade licenciada'),
+  ('Saúde',2,'Recicláveis (papel, plástico e papelão)','Classe IIA · não inerte',600.0,'kg','vtx-ter-26','Cooperativa de reciclagem licenciada'),
+  ('Indústria',1,'Panos, estopas e EPI contaminados com óleo','Classe I · perigoso',350.0,'kg','vtx-ter-26','Coprocessamento licenciado'),
+  ('Indústria',2,'Resíduos de varrição industrial','Classe IIA · não inerte',2.4,'t','vtx-ter-26','Aterro industrial licenciado'),
+  ('Aeroportos',1,'Resíduos de terminal e de bordo','Classe IIA · não inerte',6.5,'t','vtx-ter-26','Aterro sanitário licenciado'),
+  ('Aeroportos',2,'Recicláveis segregados no terminal','Classe IIA · não inerte',1.8,'t','vtx-ter-26','Cooperativa de reciclagem licenciada'),
+  ('Shopping centers',1,'Resíduos comuns de praça de alimentação','Classe IIA · não inerte',9.0,'t','vtx-ter-26','Aterro sanitário licenciado'),
+  ('Shopping centers',2,'Recicláveis (papelão e plástico)','Classe IIA · não inerte',3.5,'t','vtx-ter-26','Cooperativa de reciclagem licenciada'),
+  ('Condomínios e educação',1,'Resíduos comuns','Classe IIA · não inerte',2.2,'t','vtx-ter-26','Aterro sanitário licenciado'),
+  ('Condomínios e educação',2,'Resíduos de poda e jardinagem','Classe IIB · inerte',1.1,'t','vtx-ter-26','Pátio de compostagem licenciado')
+) v(sg,kk,ds,cl,base,uom,car,dest) where v.sg=c.seg and v.kk=k) w;
+
+insert into vx select 'vtx-mon-'||lpad(c.n::text,3,'0')||'-'||lpad(m::text,2,'0'),'envmonitor',c.u1,jsonb_build_object('parameter','Consumo de água na limpeza','kind','Água (consumo)','unit',c.u1,
+  'point','Hidrômetro do contrato '||c.code,'month',to_char(date '2026-11-15' - (m*30),'YYYY-MM'),'value',round(z.meta*(0.78+(pg_temp.h('mv'||c.n||m)%26)/100.0)),'limit',z.meta,'uom','m³',
+  'contract',c.cid,'client',c.cli,'region',c.reg,'segment',c.seg)
+from cu c cross join generate_series(0,11) m cross join lateral (select (case c.seg when 'Saúde' then 420 when 'Indústria' then 380 when 'Aeroportos' then 650 when 'Shopping centers' then 520 else 160 end) meta) z;
+insert into vx select 'vtx-mon-'||replace(u.id,'vtx-uni-','')||'-'||lpad(m::text,2,'0'),'envmonitor',u.id,jsonb_build_object('parameter','Consumo de energia elétrica','kind','Energia (consumo)','unit',u.id,
+  'point','Medidor geral','month',to_char(date '2026-11-15' - (m*30),'YYYY-MM'),'value',round(z.meta*(0.80+(pg_temp.h('me'||u.id||m)%24)/100.0)),'limit',z.meta,'uom','kWh','region',u.data->>'region')
+from vx u cross join generate_series(0,11) m cross join lateral (select case when u.id='vtx-uni-hq' then 18000 else 3200 end meta) z
+where u.ent='units' and not (u.data ? 'contract');
+update vx set data=data||jsonb_build_object('result',case when (data->>'value')::numeric>(data->>'limit')::numeric then 'Não conforme' else 'Conforme' end) where ent='envmonitor';
+
+insert into vx select 'vtx-oca-'||lpad(i::text,2,'0'),'envocc',c.u1,jsonb_build_object('title',o.t,'kind',o.k,'unit',c.u1,'date',pg_temp.d(-(3+pg_temp.h('od'||i)%330)),'severity',o.s,
+  'description',o.t||' durante a rotina do contrato '||c.code||'.','containment','Área isolada, contenção com kit de emergência e comunicação ao cliente.',
+  'status',case when i<=3 then 'Aberta' when i<=6 then 'Em tratamento' else 'Encerrada' end,'contract',c.cid,'client',c.cli,'region',c.reg,'segment',c.seg)
+from generate_series(1,24) i join cu c on c.n=1+pg_temp.h('oc'||i)%85
+cross join lateral (select (array[array['Derramamento de desinfetante concentrado','Derramamento','Baixa'],array['Vazamento de efluente da lavadora de pisos','Vazamento','Média'],
+  array['Resíduo infectante descartado em coletor comum','Disposição irregular','Alta'],array['Reclamação de odor no abrigo de resíduos','Reclamação de comunidade','Baixa'],
+  array['Vazamento de óleo de equipamento de pátio','Vazamento','Média'],array['Derramamento de produto ácido em doca','Derramamento','Média']]) a) q
+cross join lateral (select q.a[1+i%6][1] t, q.a[1+i%6][2] k, q.a[1+i%6][3] s) o;
+
+-- 4) SIPAT 2026 (concluídas) e 2027 (planejadas) por CIPA, com programação
+insert into vx select 'vtx-sip-'||substr(m.id,10)||'-'||y,'sipat',m.unit,jsonb_build_object('title','SIPAT '||y||' · '||replace(m.data->>'name','CIPA ',''),'unit',m.unit,'committee',m.id,
+  'theme',(array['Cuidar de si é cuidar de todos','Segurança que se prova no dia a dia','Prevenção começa por você','Saúde mental e segurança no trabalho'])[1+pg_temp.h('st'||m.id||y)%4],
+  'start',z.st,'end',to_char(z.st::date+4,'YYYY-MM-DD'),'target',z.tg,'participants',case when y=2026 then round(z.tg*(0.78+(pg_temp.h('sp'||m.id)%18)/100.0)) end,
+  'evaluation',case when y=2026 then round((4.0+(pg_temp.h('sa'||m.id)%9)/10.0)::numeric,1) end,'organizers','CIPA e equipe QSSMA do contrato',
+  'status',case when y=2026 then 'Concluída' else 'Planejada' end,'contract',m.data->>'contract','client',u.data->>'client','region',u.data->>'region','segment',u.data->>'segment')
+from vx m join vx u on u.id=m.unit cross join (values (2026),(2027)) yy(y)
+cross join lateral (select case when y=2026 then pg_temp.d(-(20+pg_temp.h('sd'||m.id)%300)) else pg_temp.d(60+pg_temp.h('sd'||m.id)%200) end st, 80+pg_temp.h('sg'||m.id)%220 tg) z
+where m.ent='committees';
+insert into vx select s.id||'-'||k,'sipatevents',s.unit,jsonb_build_object('title',z.a[k][1],'sipat',s.id,'kind',z.a[k][2],'when',to_char((s.data->>'start')::date + (k-1)%5,'YYYY-MM-DD')||'T'||(array['08:00','10:00','14:00','16:00','09:30','15:00'])[k],
+  'place',(array['Auditório do cliente','Refeitório','Sala de treinamento','Área externa','Auditório do cliente','Refeitório'])[k],'speaker',z.a[k][3],'group','Equipes do contrato',
+  'registered',z.r,'present',case when s.data->>'status'='Concluída' then round(z.r*(0.7+(pg_temp.h('pr'||s.id||k)%25)/100.0)) end,
+  'rating',case when s.data->>'status'='Concluída' then round((3.9+(pg_temp.h('ra'||s.id||k)%11)/10.0)::numeric,1) end,'materials','Apresentação e lista de presença',
+  'contract',s.data->>'contract','segment',s.data->>'segment')
+from vx s cross join generate_series(1,6) k
+cross join lateral (select (array[array['Abertura e DDS especial','Palestra','Gestor do contrato'],array['Ergonomia na limpeza: postura e pausas','Palestra','Fisioterapeuta convidado (fictício)'],
+  array['Uso correto de produtos químicos','Treinamento','Técnico de Segurança do contrato'],array['Simulado de derramamento e primeiros socorros','Atividade prática','Brigada do cliente'],
+  array['Saúde mental e prevenção ao assédio','Palestra','Psicóloga convidada (fictícia)'],array['Campanha de vacinação e encerramento','Campanha','Enfermagem do Trabalho']]) a, 20+pg_temp.h('rg'||s.id||k)%60 r) z
+where s.ent='sipat' and (s.data->>'status'='Concluída' or k<=3);
+
 -- Regionais, clientes, contratos de serviço e movimentações (entidades do módulo "Contratos e regionais")
 insert into vx select 'vtx-reg-'||lower(code),'regions',null,jsonb_build_object('name',nm,'code',code,'states',st,'manager',pg_temp.e(10003+substr(code,2)::int),'office','vtx-uni-'||lower(code))
 from jsonb_to_recordset('[{"code": "R01", "nm": "Regional São Paulo Capital", "city": "São Paulo/SP", "st": "SP"}, {"code": "R02", "nm": "Regional São Paulo Interior", "city": "Ribeirão Preto/SP", "st": "SP"}, {"code": "R03", "nm": "Regional Campinas e Vale do Paraíba", "city": "Campinas/SP", "st": "SP"}, {"code": "R04", "nm": "Regional Rio de Janeiro", "city": "Rio de Janeiro/RJ", "st": "RJ"}, {"code": "R05", "nm": "Regional Minas Gerais e Espírito Santo", "city": "Belo Horizonte/MG", "st": "MG, ES"}, {"code": "R06", "nm": "Regional Paraná e Santa Catarina", "city": "Curitiba/PR", "st": "PR, SC"}, {"code": "R07", "nm": "Regional Rio Grande do Sul", "city": "Porto Alegre/RS", "st": "RS"}, {"code": "R08", "nm": "Regional Centro-Oeste", "city": "Brasília/DF", "st": "DF, GO"}, {"code": "R09", "nm": "Regional Bahia e Sergipe", "city": "Salvador/BA", "st": "BA, SE"}, {"code": "R10", "nm": "Regional Pernambuco e Paraíba", "city": "Recife/PE", "st": "PE, PB"}, {"code": "R11", "nm": "Regional Ceará e Rio Grande do Norte", "city": "Fortaleza/CE", "st": "CE, RN"}, {"code": "R12", "nm": "Regional Norte", "city": "Manaus/AM", "st": "AM, PA"}]'::jsonb) x(code text, nm text, city text, st text);
@@ -643,15 +792,15 @@ join ct o on o.id=oo.x;
 -- Gravação: upsert somente em registros do próprio tenant; registros vtx- que deixaram de existir na carga são inativados (exclusão lógica)
 insert into public.records(id,tenant_id,entity,unit_id,data)
 select id,'88bc0620-bffb-36f6-397a-3059f0cc95c8',ent,unit,jsonb_strip_nulls(data)||'{"demo":true}' from vx
-on conflict (id) do update set data=excluded.data, unit_id=excluded.unit_id, deleted_at=null, updated_at=now() where public.records.tenant_id='88bc0620-bffb-36f6-397a-3059f0cc95c8';
+on conflict (id) do update set data=excluded.data, unit_id=excluded.unit_id, deleted_at=null, updated_at=now() where public.records.tenant_id='88bc0620-bffb-36f6-397a-3059f0cc95c8' and (public.records.data is distinct from excluded.data or public.records.unit_id is distinct from excluded.unit_id or public.records.deleted_at is not null);
 update public.records r set deleted_at=now() where r.tenant_id='88bc0620-bffb-36f6-397a-3059f0cc95c8' and r.id like 'vtx-%' and r.deleted_at is null and r.entity in (select distinct ent from vx) and not exists (select 1 from vx where vx.id=r.id);
 -- Dados clínicos (fictícios) separados, acessíveis só aos perfis de saúde
 insert into public.records_clinical(record_id,tenant_id,data)
-select id,'88bc0620-bffb-36f6-397a-3059f0cc95c8'::uuid,jsonb_build_object('fitness',case when pg_temp.h('ft'||id)%60=0 then 'Inapto' when pg_temp.h('ft'||id)%14=0 then 'Apto com restrição' else 'Apto' end,'clinicalNotes','Anotação clínica fictícia para demonstração.')
+select id,'88bc0620-bffb-36f6-397a-3059f0cc95c8'::uuid,jsonb_build_object('fitness',case when id like 'vtx-aso-%' then (case when pg_temp.h('ft'||id)%250=0 then 'Inapto' when pg_temp.h('ft'||id)%30=0 then 'Apto com restrição' else 'Apto' end) when pg_temp.h('ft'||id)%60=0 then 'Inapto' when pg_temp.h('ft'||id)%14=0 then 'Apto com restrição' else 'Apto' end,'clinicalNotes','Anotação clínica fictícia para demonstração.')
 from vx where ent='exams' and data->>'status'='Realizado'
 union all select id,'88bc0620-bffb-36f6-397a-3059f0cc95c8',jsonb_build_object('cid',(array['J11','M54.5','S93.4','O80','F43.0','K35.8'])[1+pg_temp.h('cid'||id)%6]) from vx where ent='leaves'
 union all select id,'88bc0620-bffb-36f6-397a-3059f0cc95c8',jsonb_build_object('notes','Evolução clínica fictícia (demonstração).') from vx where ent='appointments' and data->>'status'='Realizado'
-on conflict (record_id) do update set data=excluded.data;
+on conflict (record_id) do update set data=excluded.data where public.records_clinical.data is distinct from excluded.data;
 select ent, count(*) n from vx group by ent order by 2 desc;
 
 commit;
