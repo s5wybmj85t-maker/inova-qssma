@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-adapter.js"></script>
+<script src="js/apresentacao-modulo.js"></script>
 <script src="js/i18n.js"></script>
 </head>
 <body>
@@ -658,7 +659,7 @@ function renderRail(){
       ids.forEach(id=>{const M=MOD[id];const isCur=id===curM;s+=`<a href="#m-${id}" data-act="modtoggle" data-m="${id}" class="mod ${isCur&&!MCLOSED.has(id)?'open':''}" ${isCur?'aria-current="page"':''} aria-expanded="${isCur&&!MCLOSED.has(id)}">${esc(M.l)}<span class="chev" aria-hidden="true"></span></a>`;
         if(isCur&&!MCLOSED.has(id)){const tabs=modTabs(id);const cs=curS||tabs[0]?.[0];s+=`<div class="sub">${tabs.map(([k,l])=>`<a href="#m-${id}-${k}" class="${k===cs?'on':''}">${esc(l)}</a>`).join('')}</div>`}});
       s+='</div></details>'});
-    s+='<h4>Inteligência</h4>'+a('assistente','Assistente iNOVA')+a('ajuda','Ajuda')+(canAudit()?a('auditoria','Trilha de auditoria'):'');
+    s+='<h4>Inteligência</h4>'+a('assistente','Assistente iNOVA')+(window.__apres?a('apresentacao','Apresentação'):'')+a('ajuda','Ajuda')+(canAudit()?a('auditoria','Trilha de auditoria'):'');
     if(canR('adm'))s+='<h4>Administração</h4>'+a('cliente','Configurações do cliente')+a('m-adm','Usuários e acessos')+a('integracoes','Integrações');
   }
   if(plat())s+='<h4>Plataforma iNOVA</h4>'+a('inova','Clientes e receita');
@@ -694,6 +695,7 @@ function route(h){
   else if(h==='contratos')body=hasCtt()&&canR('ctt')?vCtrPanel():denied();
   else if(h==='visita')body=canW('ops')?(hasCtt()?vVisit():vCampo()):denied();
   else if(h==='notificacoes')body=vNotif();
+  else if(h==='apresentacao')body=window.__apres?window.__apres.view():denied();
   else if(h.startsWith('m-')){const [,m,sub]=h.split('-');body=MOD[m]&&canR(m)?vModule(m,sub):denied()}
   else body=vDash();
   return ban+asb+body;
@@ -2071,7 +2073,10 @@ function setAsUser(id){const m=id?rowsAll('users').find(u=>u.id===id):null;ASUSE
   try{window.__sb?.rpc('log_context',{t:TID,info:ASUSER?'Ver como usuário: '+ASUSER.name+' ('+(ASUSER.profiles||[]).map(p=>ROLES[p]?.[0]||p).join(', ')+')':'Voltou à visão do administrador'}).then(()=>{},()=>{})}catch{}
   render()}
 
-window.__inova={ENT,MODS,ROLES,W,tftg,fee,state:()=>({TID,T,D,MYU,ME})};
+window.__inova={ENT,MODS,ROLES,W,tftg,fee,state:()=>({TID,T,D,MYU,ME}),
+  /* ponte usada pelo módulo Apresentação (apresentacao-modulo.js) */
+  api:{ENT,MODS,MOD,W,ROLES,state:()=>({TID,T,D,MYU,ME}),kval,rows,rowsD,rowsAll,get,title,canR,tenMods,alerts,tmatrix,budgetSum,tftg,lvl,lvlName,OPENA,late,soon,daysTo,inY,hasCtt,esc,fD,nf,brl,today,MES,render:()=>render(),toast:m=>toast(m),
+    scope:()=>({DUNIT,DYEAR,PER,SET}),setScope:(u,y,p)=>{DUNIT=u;DYEAR=y;if(p)PER=p}}};
 boot();
 }
 </script>
