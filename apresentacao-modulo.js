@@ -5,8 +5,9 @@
    as apresentações salvas ficam no navegador (localStorage). */
 (() => {
 'use strict';
-const AP = { aud: 'diretoria', unit: '', year: new Date().getFullYear(), mods: null, removed: new Set(), titles: {}, order: null, name: '', cache: null, cur: 0 };
-const LOGO = 'assets/logo-dark.png';
+const AP = { aud: 'diretoria', unit: '', year: new Date().getFullYear(), mods: null, removed: new Set(), titles: {}, order: null, name: '', cache: null, cur: 0, bg: 'escuro' };
+const LOGO_D = 'assets/logo-dark.png', LOGO_L = 'assets/logo.png';
+const light = () => AP.bg === 'claro';
 const api = () => window.__inova && window.__inova.api;
 
 /* ---------- Públicos e capítulos (o arco narrativo) ---------- */
@@ -234,12 +235,12 @@ function visibleDeck() {
 
 /* ---------- desenho de um slide (1600 × 900) ---------- */
 function slideHtml(s, i, n) {
-  const A = api(); const c = ctx(); const k = s.kind || 'std';
+  const A = api(); const c = ctx(); const k = s.kind || 'std'; const LOGO = light() ? LOGO_L : LOGO_D;
   const foot = `<footer><img src="${LOGO}" alt=""><span>${E(c.tname)}</span><span class="pg">${i + 1} / ${n}</span></footer>`;
-  if (k === 'cover') return `<div class="ap-s ap-cover"><img class="lg" src="${LOGO}" alt="iNOVA QSSMA"><div class="ap-kick">${E(s.kicker)}</div><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p><p class="ap-date">Gerado em ${E(A.fD(A.today()))} com dados da plataforma iNOVA QSSMA</p></div>`;
-  if (k === 'closing') return `<div class="ap-s ap-closing"><img class="lg" src="${LOGO}" alt="iNOVA QSSMA"><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p></div>`;
-  if (k === 'divider') return `<div class="ap-s ap-divider"><div class="ap-kick">${E(s.kicker)}</div><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p>${foot}</div>`;
-  return `<div class="ap-s ap-std">${s.kicker ? `<div class="ap-kick">${E(s.kicker)}</div>` : ''}<h2>${E(s.title)}</h2>${s.sub ? `<p class="ap-sub">${E(s.sub)}</p>` : ''}<div class="ap-body">${s.body || ''}</div>${foot}</div>`;
+  if (k === 'cover') return `<div class="ap-s ${light() ? 'ap-light ' : ''}ap-cover"><img class="lg" src="${LOGO}" alt="iNOVA QSSMA"><div class="ap-kick">${E(s.kicker)}</div><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p><p class="ap-date">Gerado em ${E(A.fD(A.today()))} com dados da plataforma iNOVA QSSMA</p></div>`;
+  if (k === 'closing') return `<div class="ap-s ${light() ? 'ap-light ' : ''}ap-closing"><img class="lg" src="${LOGO}" alt="iNOVA QSSMA"><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p></div>`;
+  if (k === 'divider') return `<div class="ap-s ${light() ? 'ap-light ' : ''}ap-divider"><div class="ap-kick">${E(s.kicker)}</div><h1>${E(s.title)}</h1><p class="ap-sub">${E(s.sub)}</p>${foot}</div>`;
+  return `<div class="ap-s ${light() ? 'ap-light ' : ''}ap-std">${s.kicker ? `<div class="ap-kick">${E(s.kicker)}</div>` : ''}<h2>${E(s.title)}</h2>${s.sub ? `<p class="ap-sub">${E(s.sub)}</p>` : ''}<div class="ap-body">${s.body || ''}</div>${foot}</div>`;
 }
 
 /* ---------- tela do módulo ---------- */
@@ -257,6 +258,7 @@ function view() {
   <div class="ap-ui">
   <aside class="card ap-cfg">
     <h3>1. Público</h3><div class="ap-aud">${Object.entries(AUD).map(([k, v]) => `<button class="btn sm ${AP.aud === k ? 'pri' : ''}" data-ap="aud" data-v="${k}">${E(v.l)}</button>`).join('')}</div>
+    <h3>Fundo dos slides</h3><div class="ap-aud"><button class="btn sm ${light() ? '' : 'pri'}" data-ap="bg" data-v="escuro">Escuro</button><button class="btn sm ${light() ? 'pri' : ''}" data-ap="bg" data-v="claro">Branco</button></div>
     <h3>2. Recorte</h3><div class="row"><select id="ap-unit" aria-label="Unidade"><option value="">Todas as unidades</option>${units.map(u => `<option value="${E(u.id)}" ${u.id === AP.unit ? 'selected' : ''}>${E(u.name)}</option>`).join('')}</select>
     <select id="ap-year" aria-label="Ano">${[0, 1, 2, 3].map(i => y0 - i).map(y => `<option ${y === AP.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     <h3>3. Módulos <span class="mut" style="font-weight:400">${sel.size} de ${el.length}</span></h3>
@@ -279,6 +281,7 @@ function view() {
 function present(i = 0) {
   css(); const d = visibleDeck(); if (!d.length) return; AP.cur = Math.max(0, Math.min(i, d.length - 1));
   let o = document.getElementById('ap-show'); if (!o) { o = document.createElement('div'); o.id = 'ap-show'; o.tabIndex = -1; document.body.appendChild(o) }
+  o.classList.toggle('light', light());
   const draw = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); o.innerHTML = `<div class="ap-stage" style="transform:translate(-50%,-50%) scale(${s})">${slideHtml(d[AP.cur], AP.cur, d.length)}</div><div class="ap-nav"><button data-apn="prev" aria-label="Anterior">‹</button><span>${AP.cur + 1} / ${d.length}</span><button data-apn="next" aria-label="Próximo">›</button><button data-apn="close" aria-label="Sair">✕</button></div>` };
   AP.draw = draw; AP.n = d.length; draw(); o.focus();
   try { o.requestFullscreen && o.requestFullscreen().catch(() => { }) } catch (e) { }
@@ -294,9 +297,9 @@ function pdf() {
   css(); const d = visibleDeck(); const box = document.createElement('div'); box.id = 'ap-print';
   box.innerHTML = d.map((s, i) => `<div class="ap-page">${slideHtml(s, i, d.length)}</div>`).join('');
   document.body.appendChild(box); const pg = document.createElement('style'); pg.id = 'ap-page'; pg.textContent = '@page{size:1600px 900px;margin:0}'; document.head.appendChild(pg);
-  document.documentElement.classList.add('ap-printing');
+  document.documentElement.classList.add('ap-printing'); document.documentElement.classList.toggle('ap-print-light', light());
   const t0 = document.title; document.title = 'Apresentação · ' + ctx().tname + ' · ' + AP.year;
-  const done = () => { document.documentElement.classList.remove('ap-printing'); box.remove(); pg.remove(); document.title = t0; removeEventListener('afterprint', done) };
+  const done = () => { document.documentElement.classList.remove('ap-printing', 'ap-print-light'); box.remove(); pg.remove(); document.title = t0; removeEventListener('afterprint', done) };
   addEventListener('afterprint', done);
   const imgs = [...box.querySelectorAll('img')]; Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r }))).then(() => setTimeout(() => window.print(), 150));
 }
@@ -308,6 +311,7 @@ document.addEventListener('click', ev => {
   if (ev.target.closest('#ap-show')) { step(1); return }
   const b = ev.target.closest('[data-ap]'); if (!b || b.tagName === 'INPUT') return; const a = b.dataset.ap, A = api(); ev.preventDefault();
   if (a === 'aud') { AP.aud = b.dataset.v; AP.mods = null }
+  else if (a === 'bg') { AP.bg = b.dataset.v; try { localStorage.setItem('inova.apres.bg', AP.bg) } catch (e) { } }
   else if (a === 'all') AP.mods = new Set(eligible());
   else if (a === 'none') AP.mods = new Set();
   else if (a === 'present') return present(0);
@@ -317,8 +321,8 @@ document.addEventListener('click', ev => {
   else if (a === 'rm') AP.removed.add(b.dataset.id);
   else if (a === 'back') AP.removed.delete(b.dataset.id);
   else if (a === 'reset') { AP.titles = {}; AP.order = null; AP.removed = new Set() }
-  else if (a === 'save') { const nm = (document.getElementById('ap-name')?.value || '').trim() || `${AUD[AP.aud].l} ${AP.year}`; AP.name = nm; const v = store().filter(x => x.name !== nm); v.unshift({ name: nm, at: A.today(), cfg: { aud: AP.aud, unit: AP.unit, year: AP.year, mods: AP.mods ? [...AP.mods] : null, removed: [...AP.removed], titles: AP.titles, order: AP.order } }); storeSet(v.slice(0, 30)); A.toast('Apresentação salva neste navegador.') }
-  else if (a === 'load') { const x = store()[+b.dataset.i]; if (!x) return; const c = x.cfg; Object.assign(AP, { aud: c.aud || 'diretoria', unit: c.unit || '', year: +c.year || AP.year, mods: c.mods ? new Set(c.mods) : null, removed: new Set(c.removed || []), titles: c.titles || {}, order: c.order || null, name: x.name }) }
+  else if (a === 'save') { const nm = (document.getElementById('ap-name')?.value || '').trim() || `${AUD[AP.aud].l} ${AP.year}`; AP.name = nm; const v = store().filter(x => x.name !== nm); v.unshift({ name: nm, at: A.today(), cfg: { bg: AP.bg, aud: AP.aud, unit: AP.unit, year: AP.year, mods: AP.mods ? [...AP.mods] : null, removed: [...AP.removed], titles: AP.titles, order: AP.order } }); storeSet(v.slice(0, 30)); A.toast('Apresentação salva neste navegador.') }
+  else if (a === 'load') { const x = store()[+b.dataset.i]; if (!x) return; const c = x.cfg; Object.assign(AP, { bg: c.bg || AP.bg, aud: c.aud || 'diretoria', unit: c.unit || '', year: +c.year || AP.year, mods: c.mods ? new Set(c.mods) : null, removed: new Set(c.removed || []), titles: c.titles || {}, order: c.order || null, name: x.name }) }
   else if (a === 'del') { const v = store(); v.splice(+b.dataset.i, 1); storeSet(v) }
   else return;
   A.render();
@@ -346,7 +350,7 @@ function css() {
 .ap-grp label{display:flex!important;gap:8px;align-items:center;justify-content:flex-start!important;font-size:14px;padding:2px 0;cursor:pointer;margin:0;text-align:left}.ap-grp input[type=checkbox]{width:16px!important;height:16px!important;min-width:0;margin:0;padding:0;flex:none;accent-color:#2bb3a6}
 .ap-saved{margin-top:10px;display:flex;flex-direction:column;gap:6px}.ap-saved div{display:flex;gap:8px;align-items:center;font-size:14px}.ap-saved a{flex:1}
 .ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-.ap-th{margin:0}.ap-mini{display:block;width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;border:1px solid rgba(127,127,127,.3);padding:0;cursor:pointer;background:#0b1720;container-type:inline-size}
+.ap-th{margin:0}.ap-mini{display:block;width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;border:1px solid rgba(127,127,127,.3);padding:0;cursor:pointer;background:transparent;container-type:inline-size}
 .ap-scale{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;transform:scale(calc(100cqw / 1600px))}
 @supports not (transform:scale(calc(100cqw / 1600px))){.ap-scale{transform:scale(.19)}}
 .ap-th figcaption{display:flex;gap:4px;align-items:center;margin-top:6px}.ap-th figcaption .n{font-size:12px;opacity:.6;width:20px}.ap-th figcaption input{flex:1;min-width:0;font-size:13px;padding:4px 6px}
@@ -404,8 +408,21 @@ function css() {
 .ap-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:18px 40px}
 .ap-steps li{display:flex;gap:24px;align-items:center;background:#132532;border:1px solid #24404f;border-radius:16px;padding:20px 26px;border-left:6px solid #f4a923}
 .ap-steps li.bad{border-left-color:#e2645a}.ap-steps b{font-size:46px;font-weight:800;min-width:110px;color:#f4a923}.ap-steps li.bad b{color:#e2645a}.ap-steps span{font-size:22px;line-height:1.3}
+/* fundo branco */
+#ap-show.light{background:#e9eef0}
+@media print{html.ap-printing.ap-print-light,html.ap-printing.ap-print-light body{background:#fff!important}}
+.ap-s.ap-light{color:#0b1720;background:radial-gradient(1200px 700px at 100% 0%,rgba(43,179,166,.10),transparent 60%),radial-gradient(900px 600px at 0% 100%,rgba(244,169,35,.06),transparent 60%),#fff}
+.ap-light .ap-kick{color:#1a8a80}.ap-light .ap-sub{color:#4a6470}.ap-light footer{color:#6f8a94}.ap-light .ap-date{color:#6f8a94}
+.ap-light.ap-divider{background:radial-gradient(1000px 800px at 85% 50%,rgba(43,179,166,.16),transparent 65%),#fff}
+.ap-light .ap-kpi,.ap-light .ap-sc,.ap-light .ap-steps li{background:#f3f7f8;border-color:#dbe5e8}
+.ap-light .ap-kpi b{color:#1a8a80}.ap-light .ap-kpi.warn b,.ap-light .ap-steps b{color:#c9820a}.ap-light .ap-kpi.bad b,.ap-light .ap-steps li.bad b{color:#c8473d}
+.ap-light .ap-kpi span,.ap-light .ap-bar .l{color:#0b1720}.ap-light .ap-kpi small,.ap-light .ap-sc span,.ap-light .ap-cols em,.ap-light .ap-leg,.ap-light .ap-mx .ax,.ap-light .ap-t th{color:#4a6470}
+.ap-light .ap-sc em{color:#1a8a80}.ap-light .ap-sc.warn em{color:#c9820a}
+.ap-light .ap-bar .tr{background:#e3ebee}.ap-light .ap-t td{border-top-color:#dbe5e8}
+.ap-light .ap-pill.bad{background:rgba(200,71,61,.12);color:#c8473d}.ap-light .ap-pill.warn{background:rgba(244,169,35,.18);color:#a86b00}
 `; document.head.appendChild(s);
 }
 
+try { const b = localStorage.getItem('inova.apres.bg'); if (b === 'claro' || b === 'escuro') AP.bg = b } catch (e) { }
 window.__apres = { view, present, pdf, state: AP };
 })();
