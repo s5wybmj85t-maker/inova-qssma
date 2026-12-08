@@ -25,6 +25,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .logo img{display:block;height:44px;width:auto}
 .login{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:15px;color:var(--tx);background:rgba(255,255,255,.03);transition:border-color .2s}
 .login:hover{border-color:var(--teal)}
+.hright{display:flex;align-items:center;gap:10px}
+.langsel.hlang{height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;color:var(--tx2);background:rgba(255,255,255,.03)}
+.langsel.hlang:hover{border-color:var(--teal);color:var(--tx)}
 .login svg{width:18px;height:18px}
 main{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding:10px 0}
 .live{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--tx2);border:1px solid var(--line);border-radius:99px;padding:6px 14px;margin-bottom:22px}
@@ -64,6 +67,7 @@ footer a:hover{color:var(--tx)}
  .logo{padding:6px 10px;border-radius:12px}
  .logo img{height:30px}
  .login{height:38px;padding:0 14px}
+ .langsel.hlang{height:38px;padding:0 10px}
  main{gap:16px;padding:0}
  .live{display:none}
  h1{font-size:34px}
@@ -87,13 +91,13 @@ footer a:hover{color:var(--tx)}
 <div class="page">
   <header>
     <a class="logo" href="/" aria-label="iNOVA QSSMA"><img src="assets/logo.png" alt="iNOVA QSSMA" width="114" height="44"></a>
-    <a class="login" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>Entrar</a>
+    <div class="hright" data-langsel="hlang"><a class="login" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>Entrar</a></div>
   </header>
 
   <main>
     <section>
       <span class="live"><i></i>Plataforma no ar · dados no Brasil</span>
-      <h1>Segurança<br>que se <span>prova</span>.</h1>
+      <h1 data-i18n-html>Segurança<br>que se <span>prova</span>.</h1>
       <p class="lead">A permissão de trabalho só libera quem está apto. Riscos, saúde ocupacional, CIPA, treinamentos e indicadores em uma só plataforma, com cada decisão assinada e auditável.</p>
       <div class="ctas">
         <a class="btn pri" data-wa href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>Agendar demonstração</a>
@@ -116,6 +120,9 @@ footer a:hover{color:var(--tx)}
 </div>
 <script>
 document.querySelectorAll('[data-wa]').forEach(function(a){a.href='https://wa.me/5511995779973?text='+encodeURIComponent('Olá! Quero agendar uma demonstração da iNOVA QSSMA.');a.target='_blank';a.rel='noopener'});
+function waMsg(){var m='Olá! Quero agendar uma demonstração da iNOVA QSSMA.';if(window.inovaI18n)m=inovaI18n.t(m);document.querySelectorAll('[data-wa]').forEach(function(a){a.href='https://wa.me/5511995779973?text='+encodeURIComponent(m)})}
+waMsg();addEventListener('inova:lang',waMsg);
 </script>
+<script src="js/i18n.js"></script>
 </body>
 </html>
