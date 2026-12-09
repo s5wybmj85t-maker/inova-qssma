@@ -291,14 +291,16 @@
       ${LOGO ? `<img src="${LOGO}" alt="iNOVA QSSMA" class="authlogo">` : ''}
       <h1>${mode === 'up' ? 'Solicitar acesso' : mode === 'reset' ? 'Recuperar senha' : mode === 'new' ? 'Nova senha' : 'Entrar'}</h1>
       <p class="mut">${mode === 'up' ? 'Crie sua senha com o e-mail corporativo. O acesso aos dados só é liberado depois da aprovação do proprietário da plataforma.' : mode === 'reset' ? 'Enviaremos um link para você criar uma nova senha.' : mode === 'new' ? 'Defina a nova senha de acesso.' : 'Plataforma de gestão QSSMA.'}</p>
-      ${mode === 'new' ? '' : '<label>E-mail<input type="email" id="au_email" autocomplete="email" required></label>'}
-      ${mode === 'reset' ? '' : `<label>Senha<input type="password" id="au_pass" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="8" required></label>`}
+      ${mode === 'new' ? '' : '<label>E-mail<input type="email" id="au_email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>'}
+      ${mode === 'reset' ? '' : `<label>Senha<input type="password" id="au_pass" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="8" required></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;cursor:pointer"><input type="checkbox" id="au_show" style="width:auto;margin:0"> Mostrar senha</label>`}
       <div id="au_msg" class="${msg ? 'note' : ''}">${msg}</div>
       <button class="btn pri" type="submit">${mode === 'up' ? 'Continuar' : mode === 'reset' ? 'Enviar link' : mode === 'new' ? 'Salvar senha' : 'Entrar'}</button>
       <div class="row" style="justify-content:space-between">
         ${mode === 'in' ? '<a href="#" data-au="up">Solicitar acesso</a><a href="#" data-au="reset">Esqueci a senha</a>' : mode === 'new' ? '' : '<a href="#" data-au="in">Voltar para entrar</a>'}
       </div><p class="mut" style="font-size:12px;text-align:center;margin:4px 0 0">Ao entrar você concorda com os <a href="termos.html" target="_blank">Termos de Uso</a> e a <a href="privacidade.html" target="_blank">Política de Privacidade</a>.</p></form>`;
     el.querySelectorAll('[data-au]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); loginUI('', a.dataset.au); }));
+    el.querySelector('#au_show')?.addEventListener('change', e => { const p = el.querySelector('#au_pass'); if (p) p.type = e.target.checked ? 'text' : 'password'; });
     el.querySelector('#authf').addEventListener('submit', async e => {
       e.preventDefault(); const m = el.querySelector('#au_msg'); const show = (t, bad) => { m.className = bad ? 'err' : 'note'; m.textContent = t; };
       const bt = el.querySelector('button[type=submit]'); if (bt.disabled) return; bt.disabled = true; let hold = 0;
