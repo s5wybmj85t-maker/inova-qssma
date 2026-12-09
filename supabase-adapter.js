@@ -152,7 +152,7 @@
   }
   async function fetchSettings(t) {
     const { data } = await sb.from('tenant_settings').select('*').eq('tenant_id', t).maybeSingle();
-    return data ? { displayName: data.display_name || '', color: data.brand_color || '', tz: data.timezone, digest: data.daily_digest } : null;
+    return data ? { displayName: data.display_name || '', color: data.brand_color || '', tz: data.timezone, digest: data.daily_digest, mail: !!data.notify_email } : null;
   }
 
   /* ---------- escrita ---------- */
@@ -223,7 +223,7 @@
         if (P.kind === 'noop' || P.kind === 'audit') return;
         if (P.kind === 'tenants') return writeTenant(P.id, o);
         if (P.kind === 'areq') return writeAreq(P.id, o);
-        if (P.kind === 'settings') { const { error } = await sb.from('tenant_settings').upsert({ tenant_id: P.t, display_name: nz(o.displayName), brand_color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : null, timezone: o.tz || 'America/Sao_Paulo', daily_digest: !!o.digest, updated_at: new Date().toISOString() }); if (error) fail(error, 'settings'); emit(`settings|${P.t}`); return; }
+        if (P.kind === 'settings') { const { error } = await sb.from('tenant_settings').upsert({ tenant_id: P.t, display_name: nz(o.displayName), brand_color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : null, timezone: o.tz || 'America/Sao_Paulo', daily_digest: !!o.digest, notify_email: !!o.mail, updated_at: new Date().toISOString() }); if (error) fail(error, 'settings'); emit(`settings|${P.t}`); return; }
         if (P.kind === 'photo') { const { error } = await sb.storage.from('photos').upload(`${P.t}/${P.id}.jpg`, dataURLToBlob(o.data), { contentType: 'image/jpeg', upsert: true }); if (error) fail(error, 'photo'); return; }
         if (P.kind === 'users') return writeUser(P.t, P.id, o);
         if (P.kind === 'rec') return writeRecord(P.t, P.ent, P.id, o, opts);
