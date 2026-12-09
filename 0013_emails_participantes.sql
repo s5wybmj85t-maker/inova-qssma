@@ -193,13 +193,20 @@ $$;
 revoke all on function public.email_claim(int) from public, anon, authenticated;
 grant execute on function public.email_claim(int) to service_role;
 
+create or replace function public.email_cron_ok(k text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists (select 1 from vault.decrypted_secrets where name='inova_mail_cron' and decrypted_secret=k)
+$$;
+revoke all on function public.email_cron_ok(text) from public, anon, authenticated;
+grant execute on function public.email_cron_ok(text) to service_role;
+
 revoke all on function app.mail_people(uuid,text,jsonb) from public, anon, authenticated;
 revoke all on function app.mail_addr(uuid,text,text) from public, anon, authenticated;
 revoke all on function app.mail_info(uuid,text,jsonb,text) from public, anon, authenticated;
 revoke all on function app.records_mail() from public, anon, authenticated;
 
 -- 8) Disparo: assim que entra e-mail na fila (pg_net) e, a cada 5 minutos, nova tentativa dos que falharam (pg_cron).
--- O segredo "inova_mail_cron" fica no Vault e também como segredo CRON_SECRET da Edge Function.
+-- O segredo "inova_mail_cron" fica no Vault (criado à parte: select vault.create_secret(<aleatório>,'inova_mail_cron')).
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 

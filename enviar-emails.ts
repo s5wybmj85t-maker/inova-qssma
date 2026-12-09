@@ -2,10 +2,10 @@
 // Lê a fila public.email_outbox e envia os e-mails aos participantes pelo SMTP do Google Workspace.
 // Publicar no Supabase com o nome "enviar-emails" e verify_jwt desligado (a chamada é protegida pelo cabeçalho x-inova-cron).
 // Segredos da função (Supabase > Edge Functions > Secrets):
-//   SMTP_USER   = suporte@inovaqssma.com.br
-//   SMTP_PASS   = senha de app do Google (o David cria e cola; nunca vai para o GitHub)
-//   MAIL_FROM   = "iNOVA QSSMA <suporte@inovaqssma.com.br>"   (opcional)
-//   CRON_SECRET = o mesmo valor do segredo "inova_mail_cron" do Vault
+//   SMTP_PASS   = senha de app do Google da conta suporte@ (o David cria e cola; nunca vai para o GitHub)
+//   SMTP_USER   = opcional (padrão suporte@inovaqssma.com.br)
+//   MAIL_FROM   = opcional (padrão "iNOVA QSSMA <suporte@inovaqssma.com.br>")
+// A chamada só é aceita com o cabeçalho x-inova-cron igual ao segredo "inova_mail_cron" do Vault (conferido por public.email_cron_ok).
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem em toda Edge Function.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -96,12 +96,12 @@ Mensagem automática da plataforma iNOVA QSSMA${i.tenant ? ', enviada em nome de
 }
 
 Deno.serve(async (req) => {
-  const segredo = Deno.env.get('CRON_SECRET');
-  if (!segredo || req.headers.get('x-inova-cron') !== segredo) return new Response('forbidden', { status: 403 });
-  const user = Deno.env.get('SMTP_USER'), pass = Deno.env.get('SMTP_PASS');
-  if (!user || !pass) return new Response('SMTP não configurado', { status: 503 });
-
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const chave = req.headers.get('x-inova-cron') || '';
+  const { data: okChave } = await sb.rpc('email_cron_ok', { k: chave });
+  if (!chave || okChave !== true) return new Response('forbidden', { status: 403 });
+  const user = Deno.env.get('SMTP_USER') || 'suporte@inovaqssma.com.br', pass = Deno.env.get('SMTP_PASS');
+  if (!pass) return new Response('SMTP não configurado', { status: 503 });
   const { data, error } = await sb.rpc('email_claim', { n: 40 });
   if (error) return new Response(error.message, { status: 500 });
   const rows = (data || []) as Row[];
