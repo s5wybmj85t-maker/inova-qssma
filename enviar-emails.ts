@@ -49,6 +49,7 @@ function montar(r: Row) {
   const tipo = nomeTipo(r);
   const titulo = i.title || tipo;
   let assunto: string, frase: string;
+  const demo = !!i.demo;
   if (r.event === 'inclusao') {
     if (r.entity === 'cmeetings') {
       assunto = `Convocação: reunião da ${titulo}${i.date ? ' em ' + dt(i.date) : ''}`;
@@ -62,11 +63,16 @@ function montar(r: Row) {
     frase = `A situação de <b>${esc(tipo)}</b> em que você participa mudou para <b>${esc(i.status || '')}</b>.`;
     if (i.status === 'Aguardando liberação') frase = `Há uma <b>${esc(tipo)}</b> aguardando a sua liberação.`;
   }
+  if (demo) {
+    assunto = '[Demonstração] ' + assunto;
+    frase = `Ambiente de demonstração: este aviso iria para os participantes listados abaixo e foi redirecionado ao suporte.<br>${frase}`;
+  }
   const linhas: [string, string | undefined][] = [
     ['Registro', titulo], ['Tipo', i.kind], ['Empresa', i.tenant], ['Unidade', i.unit],
     ['Local', i.place], [r.entity === 'permits' ? 'Início' : 'Data', dt(i.date) + (i.time ? ' ' + i.time : '')],
     ['Término', dt(i.to)], ['Prazo', dt(i.due)], ['Prioridade', i.priority], ['Situação', i.status],
     ['Seu papel', r.roles || undefined], ['Pauta', i.agenda], ['Registrado por', i.by],
+    ['Destinatários (demonstração)', i.demo],
   ];
   const tabela = linhas.filter(([, v]) => v && String(v).trim())
     .map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5b6b72;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;color:#0b1720">${esc(v)}</td></tr>`).join('');
@@ -84,7 +90,7 @@ function montar(r: Row) {
 <tr><td style="background:#f6f9fa;padding:16px 24px;font-size:12px;line-height:1.5;color:#5b6b72">
 Mensagem automática da plataforma iNOVA QSSMA${i.tenant ? ', enviada em nome de ' + esc(i.tenant) : ''}. Você recebe este aviso porque participa deste registro. Dúvidas: fale com a equipe de SST da sua empresa.<br><b style="color:#2bb3a6">Segurança que se prova.</b>
 </td></tr></table></td></tr></table></body></html>`;
-  const texto = [ola.replace(/<[^>]+>/g, ''), frase.replace(/<[^>]+>/g, ''), '',
+  const texto = [ola.replace(/<[^>]+>/g, ''), frase.replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''), '',
     ...linhas.filter(([, v]) => v && String(v).trim()).map(([k, v]) => `${k}: ${v}`), '', `Abrir na plataforma: ${APP}`, '', 'iNOVA QSSMA · Segurança que se prova.'].join('\n');
   return { assunto, html, texto };
 }

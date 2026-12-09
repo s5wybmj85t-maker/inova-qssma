@@ -2,6 +2,7 @@
 -- Quando alguém é incluído numa PT/APR, inspeção, DDS, plano de ação, desvio, investigação ou convocação da CIPA,
 -- ou quando a situação de uma PT, inspeção ou reunião muda, o sistema coloca um e-mail na fila (public.email_outbox).
 -- A Edge Function "enviar-emails" lê a fila e envia pelo SMTP do Google Workspace, remetente "iNOVA QSSMA".
+-- Em empresas de demonstração (tenants.demo) todos os avisos vão para suporte@inovaqssma.com.br, um por evento, listando quem receberia.
 -- Só envia para clientes com a opção ligada em Configurações (tenant_settings.notify_email, desligada por padrão).
 -- Cargas por SQL (sem usuário logado) não geram e-mail. Nenhum dado clínico entra nos e-mails.
 
@@ -113,10 +114,13 @@ create or replace function app.records_mail() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare
   me_emp text; info jsonb; st_new text; st_old text; st_events text[]; r record; a record;
+  demo boolean; demo_inc text[] := '{}'; demo_st text[] := '{}';
 begin
   if auth.uid() is null or new.deleted_at is not null then return null; end if;
   if not coalesce((select notify_email from public.tenant_settings where tenant_id=new.tenant_id), false) then return null; end if;
 
+  -- Ambiente de demonstração: as pessoas são fictícias, então todos os avisos vão para o suporte@ (um e-mail por evento).
+  demo := coalesce((select t.demo from public.tenants t where t.id=new.tenant_id), false);
   select employee_id into me_emp from public.memberships where tenant_id=new.tenant_id and user_id=auth.uid() limit 1;
   info := app.mail_info(new.tenant_id, new.entity, new.data, new.unit_id);
   st_new := new.data->>'status';
@@ -132,7 +136,7 @@ begin
          antigo as (select kind, ref from app.mail_people(new.tenant_id, new.entity, case when tg_op='UPDATE' then old.data else '{}'::jsonb end) group by kind, ref)
     select n.kind, n.ref, n.roles, (o.ref is null) incluido from novo n left join antigo o on o.ref=n.ref and o.kind=n.kind
   loop
-    if r.ref = me_emp then continue; end if; -- quem fez a alteração não recebe e-mail de si mesmo
+    if r.ref = me_emp and not demo then continue; end if; -- quem fez a alteração não recebe e-mail de si mesmo
     if r.incluido then
       -- inclusão (na criação ou quando a pessoa entra depois)
       null;
@@ -143,12 +147,31 @@ begin
       continue;
     end if;
     select * into a from app.mail_addr(new.tenant_id, r.kind, r.ref);
+    if demo then
+      if r.incluido then demo_inc := demo_inc || (coalesce(a.name, r.ref)||' ('||r.roles||')');
+      else demo_st := demo_st || (coalesce(a.name, r.ref)||' ('||r.roles||')'); end if;
+      continue;
+    end if;
     if a.email is null then continue; end if;
     insert into public.email_outbox(tenant_id, entity, record_id, event, roles, to_email, to_name, info, dedupe)
     values (new.tenant_id, new.entity, new.id, case when r.incluido then 'inclusao' else 'situacao' end, r.roles, lower(a.email), a.name, info,
             case when r.incluido then 'inc:' else 'st:'||coalesce(st_new,'')||':' end || new.id || ':' || r.kind || ':' || r.ref)
     on conflict (tenant_id, dedupe) do nothing;
   end loop;
+  if demo then
+    if cardinality(demo_inc) > 0 then
+      insert into public.email_outbox(tenant_id, entity, record_id, event, roles, to_email, to_name, info, dedupe)
+      values (new.tenant_id, new.entity, new.id, 'inclusao', null, 'suporte@inovaqssma.com.br', 'Suporte iNOVA',
+              info || jsonb_build_object('demo', array_to_string(demo_inc, '; ')), 'inc:'||new.id||':'||md5(array_to_string(demo_inc, ';')))
+      on conflict (tenant_id, dedupe) do nothing;
+    end if;
+    if cardinality(demo_st) > 0 then
+      insert into public.email_outbox(tenant_id, entity, record_id, event, roles, to_email, to_name, info, dedupe)
+      values (new.tenant_id, new.entity, new.id, 'situacao', null, 'suporte@inovaqssma.com.br', 'Suporte iNOVA',
+              info || jsonb_build_object('demo', array_to_string(demo_st, '; ')), 'st:'||coalesce(st_new,'')||':'||new.id)
+      on conflict (tenant_id, dedupe) do nothing;
+    end if;
+  end if;
   return null;
 end $$;
 
