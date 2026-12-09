@@ -626,6 +626,7 @@ window.INOVA_I18N=[
 ["Espaços confinados", "Confined spaces", "Espacios confinados", "Spazi confinati"],
 ["Espaços confinados (NR-33)", "Confined spaces (NR-33)", "Espacios confinados (NR-33)", "Spazi confinati (NR-33)"],
 ["Esqueci a senha", "Forgot password", "Olvidé la contraseña", "Password dimenticata"],
+["Mostrar senha", "Show password", "Mostrar contraseña", "Mostra password"],
 ["Essencial", "Essential", "Esencial", "Essenziale"],
 ["Esta permissão atingiu o tamanho máximo de registro. Encerre-a e emita outra.", "This permit has reached the maximum record size. Close it and issue another.", "Este permiso alcanzó el tamaño máximo de registro. Ciérrelo y emita otro.", "Questo permesso ha raggiunto la dimensione massima. Chiudilo ed emettine un altro."],
 ["Estado/UF", "State", "Estado", "Stato"],
